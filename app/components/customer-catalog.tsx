@@ -1,3 +1,4 @@
+import { createClient } from "@/lib/supabase/server";
 import CustomerBag from "./customer-bag";
 import Form from "next/form";
 import Link from "next/link";
@@ -16,6 +17,8 @@ export default async function CustomerCatalog({ id, displayName, query, page }: 
   const requested = typeof page === "string" && /^\d{1,6}$/.test(page) ? Number(page) : 1;
   const current = Math.max(1, Math.min(100000, requested));
   const client = createAdminClient();
+  const buyer = await createClient();
+  const cart = await buyer.rpc("merch_buyer_cart");
   const response = await client?.rpc("department_customer_catalog", { p_actor: id, p_query: search, p_page: current });
   const data: Result | null = response?.error || !Array.isArray(response?.data?.items) ? null : response.data;
   const items = data?.items.slice(0,24) ?? [];
@@ -44,7 +47,7 @@ export default async function CustomerCatalog({ id, displayName, query, page }: 
       </Form>
       {!data ? <p className="sr-alert" role="status">{catalogConfig.error}</p>
         : !items.length ? <p role="status">{current > 1 ? "There are no more results." : search ? "No matching results." : catalogConfig.empty}</p> : null}
-      <CustomerBag user={id} items={items} />
+      <CustomerBag items={items} cart={cart.error ? null : cart.data} user={id} />
       <p className="sr-note">{catalogConfig.action}</p>
       {data && (current > 1 || canAdvance) ? <nav className="sr-pages" aria-label="Catalog pages">
         {current > 1 ? <Link href={pageHref(current - 1)}>Previous</Link> : null}

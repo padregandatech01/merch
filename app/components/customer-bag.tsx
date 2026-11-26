@@ -1,6 +1,7 @@
 "use client";
 
-import { useSyncExternalStore } from "react";
+import { changeCart } from "@/app/actions/cart";
+import { useState, useTransition, useSyncExternalStore } from "react";
 
 type Item = { id: string; title: string; label: string; price?: number; available?: number };
 type Saved = { id: string; title: string; price: number; quantity: number };
@@ -27,41 +28,39 @@ function entries(raw: string): Saved[] {
   }
 }
 
-export default function CustomerBag({ user, items }: { user: string; items: Item[] }) {
+export default function CustomerBag({ user, items, cart }: {
+  user: string; items: Item[]; cart: {revision: number; lines: Saved[]} | null;
+}) {
+  const [pending, start] = useTransition();
+  const [message, setMessage] = useState("");
   const key = "loxada-merch-bag:" + user;
   const read = () => {
     try { return localStorage.getItem(key) ?? "[]"; } catch { return "[]"; }
   };
-  const saved = entries(useSyncExternalStore(subscribe, read, () => "[]"));
-
-  function update(next: Saved[]) {
-    try {
-      localStorage.setItem(key, JSON.stringify(next));
-      window.dispatchEvent(new Event(eventName));
-    } catch { /* Storage may be disabled by the browser. */ }
+  const previous = entries(useSyncExternalStore(subscribe, read, () => "[]"));
+  const saved = cart?.lines ?? [];
+  function change(item: Item, quantity: number) {
+    if (!cart) return;
+    start(async () => setMessage(await changeCart(item.id, quantity, item.price ?? 0, cart.revision)));
   }
 
   return <>
     {items.length ? <ul className="sr-list">{items.map(item => {
-      const old = saved.find(row => row.id === item.id);
-      const quantity = old?.quantity ?? 0;
+      const quantity = saved.find(line => line.id === item.id)?.quantity ?? 0;
       return <li className="sr-list-item" key={item.id}>
         <div><strong>{item.title}</strong><small>{item.label} · {peso.format((item.price ?? 0) / 100)}</small></div>
-        <button type="button" disabled={!item.price || quantity >= (item.available ?? 0)} onClick={() => {
-          const current = entries(read());
-          const amount = current.find(row => row.id === item.id)?.quantity ?? 0;
-          if (!item.price || amount >= (item.available ?? 0)) return;
-          update([...current.filter(row => row.id !== item.id), { id:item.id, title:item.title, price:item.price, quantity:amount + 1 }]);
-        }}>Add to bag<span className="sr-only"> {item.title}</span></button>
+        <button disabled={!cart || pending || quantity >= (item.available ?? 0)} onClick={() => change(item, quantity + 1)}>Add to bag<span className="sr-only"> {item.title}</span></button>
       </li>;
     })}</ul> : null}
     <section className="sr-card" aria-labelledby="bag">
       <h2 id="bag">Your bag</h2>
-      <p className="sr-note">Saved in this browser. Stock and prices will be checked at checkout.</p>
-      {saved.length ? <ul className="sr-list">{saved.map(row => <li className="sr-list-item" key={row.id}>
-        <div><strong>{row.title}</strong><small>{row.quantity} × {peso.format(row.price / 100)} at selection</small></div>
-        <button type="button" onClick={() => update(entries(read()).filter(item => item.id !== row.id))}>Remove<span className="sr-only"> {row.title}</span></button>
-      </li>)}</ul> : <p>Your bag is empty.</p>}
+      <p role="status">{message || (cart ? "Saved to your buyer account." : "Your bag is unavailable.")}</p>
+      {saved.length ? <ul className="sr-list">{saved.map(line => <li className="sr-list-item" key={line.id}>
+        <div><strong>{line.title}</strong><small>{line.quantity} × {peso.format(line.price / 100)}</small></div>
+        <button disabled={pending} onClick={() => change({ ...line, label: "" }, 0)}>Remove<span className="sr-only"> {line.title}</span></button>
+      </li>)}</ul> : cart ? <p>Your bag is empty.</p> : null}
+      {previous.length ? <details><summary>Previously saved in this browser</summary><ul>{previous.map(line =>
+        <li key={line.id}>{line.quantity} × {line.title}</li>)}</ul><p>Select available items above to add them at today’s price.</p></details> : null}
     </section>
   </>;
 }
