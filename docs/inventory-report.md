@@ -4,6 +4,18 @@ Department admins can inspect a closed Manila day under Inventory. Select a meas
 
 A trusted warehouse integration calls `merch_analytics.load_inventory_day` after reconciling the owned-stock movement ledger, physical allocations and valuation evidence. Supply the exact SKU, location and day, immutable run, manifest and review references, plus opening, received, removed and verified closing units. The loader validates unit conservation and calculates eligible reserved and available quantities. Include only verified held and paid warehouse allocations. Dispatched stock, expired holds and supplier-owned rejects stay outside their respective buckets. A null carrying value means unavailable.
 
-Begin each SKU/location/day at revision 1. An identical retry of the latest load is idempotent. Submit corrections as the next complete revision. The report selects the latest replacement for each key. Missing days stay unavailable until a qualified source loads them. This interface currently requires a trusted database loader. Source warehouse movement capture, automated extraction and central release require further implementation.
+Begin each SKU/location/day at revision 1. An identical retry of the latest load is idempotent. Submit corrections as the next complete revision. The report selects the latest replacement for each key. Missing days stay unavailable until a qualified source loads them. The warehouse close workflow below loads this mart automatically. HQ release requires separate authority.
 
 Buyer bags persist per signed-in buyer in the department database. Stock and current price are checked on each addition and competing edits require a refresh. A saved bag records purchase intent. Reservation, confirmed payment, delivery and sales recognition are subsequent workflows.
+
+## Posting verified stock evidence
+
+The server-only RPC `merch_record_stock_evidence(p_type, p_record)` accepts three record types through a service credential held by the warehouse integration. Keep verified source records in the department. A trusted source verifies actual inspection, ownership and authority before sending any evidence. Customer and supplier sessions have no write access.
+
+| Type | Required fields and processing |
+| --- | --- |
+| `lot` | Send the immutable lot ID, SKU, warehouse, acquisition path (wholesale or manufactured), contract, independent inspection line, ownership and eligibility references, accepted and owned-quarantine quantities, and actual acceptance timestamp. Eligibility evidence is required for any accepted saleable units. Intake posts one opening receipt for the owned portion. |
+| `movement` | Send the immutable event reference, lot ID, movement kind, occurrence time, authority reference and positive unit quantity. Post actual quarantine movements, holds, releases, payment commitments, dispatches, approved losses or inspected physical returns. Returned units initially enter quarantine. The source must verify the exact allocation, payment or dispatch record before posting. |
+| `close` | Send SKU, warehouse, closed Manila day, unique reconciliation and coverage references, independently counted closing owned, quarantine, unpaid-held and paid-allocated units, and optional carrying value in PHP centavos paired with its cost-basis reference. Acceptance, extraction and mart publication commit together after the independently supplied balances match the movement ledger. |
+
+Use the exact snake-case fields declared in the migration. Retries reuse the source identity and original payload. Conflicting payloads fail. The ledger rejects negative buckets, backdated entries before later lot movements and edits to closed history. Reviewed historical restatements use the versioned mart loader. A missing completeness attestation leaves the day unavailable. Posting ledger evidence does not authorize sales listings, originate a buyer reservation or trigger payment.
