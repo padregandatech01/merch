@@ -1,4 +1,5 @@
-import Link from "next/link";
+import Link from "./account-report-link";
+import styles from "./account-questions.module.css";
 import AccountAnalysisForm from "./account-analysis-form";
 import SubmitButton from "./submit-button";
 import {accountLabels,customerType,departmentId,supplierTypes} from "@/lib/portal/config";
@@ -46,10 +47,34 @@ export default function AccountAnalysis({view,cells,listUrl,checkedAt}:{view:Cub
  const hasCustomLayout=view.accountLevel!=="group"||!((view.row==="time"&&view.col==="account")||(view.row==="account"&&view.col==="time"));
  return <section id="account-analysis" tabIndex={-1} className="sr-shell ac-inline" data-dept={departmentId} aria-labelledby="cube-heading">
   <div className="sr-card ac-panel">
+   <nav className={styles.questions} aria-label="Account questions">
+    <Link href={cubeHref({...parseCubeView({},roles),period:String(year),timeLevel:"month"})}>When were current accounts added this year?</Link>
+    <Link href={cubeHref({...parseCubeView({},roles),status:"suspended",timeLevel:"year"})}>How many accounts are suspended?</Link>
+    <Link href={cubeHref({...parseCubeView({},roles),group:"suppliers",accountLevel:"type",row:"account",col:"time"})}>Which supplier types have accounts?</Link>
+   </nav>
    <div className="sr-section-heading"><div><h2 id="cube-heading">Account Analysis</h2>
     <p>{matrix?formatter.format(matrix.total)+" current account records":"Department account counts"}</p></div>
    </div>
-   {!cells?<p className="sr-alert" role="alert">Account counts are unavailable. Reload to try again.</p>:<>
+   {!cells?<p className="sr-alert" role="alert">Account counts are unavailable. <a href={cubeHref(view)}>Retry account analysis</a>.</p>:<>
+    <p className="sr-note"><strong>Applied filters</strong> · {scope}{view.focus?" · Drilled into "+labelTime(view.focus):""}</p>
+    <nav className="ac-drills ac-time-nav" aria-label="Account analysis controls">
+     {hasTime?<span>By {view.timeLevel}</span>:null}
+     {hasTime&&up&&view.timeLevel!=="year"?<Link className="ac-control" prefetch={false} href={cubeHref(up)}>↑ Drill up to {up.timeLevel==="year"?"years":"quarters"}</Link>:null}
+     {hasTime&&down?<Link className="ac-control" prefetch={false} href={cubeHref(down)}>↓ Drill down to {down.timeLevel==="quarter"?"quarters":"months"}</Link>:null}
+     {view.focus?<Link className="sr-link" prefetch={false} href={cubeHref({...view,focus:""})}>Clear drill focus</Link>:null}
+     <Link className="ac-control" prefetch={false} href={cubeHref({...view,row:view.col,col:view.row})}>Pivot rows and columns</Link>
+     <Link className="sr-link" prefetch={false} href={cubeHref(parseCubeView({},roles))}>Reset report</Link>
+    </nav>
+    {matrix&&matrix.rows.length&&matrix.columns.length?<div className="sa-table-wrap"><table className="sa-table ac-table" aria-label={rowLabel+" by "+colLabel}>
+     <thead><tr><th scope="col">{rowLabel}</th>{matrix.columns.map(col=><th key={col} scope="col">{heading(view.col,col)}</th>)}<th scope="col">Total</th></tr></thead>
+     <tbody>{matrix.rows.map(row=><tr key={row}><th scope="row">{heading(view.row,row)}</th>
+      {matrix.columns.map(col=><td key={col}>{countCell(matrix.counts.get(row)?.get(col)??0,row,col)}</td>)}
+      <td>{countCell(matrix.rowTotals.get(row)??0,row)}</td></tr>)}</tbody>
+     <tfoot><tr><th scope="row">Total</th>{matrix.columns.map(col=><td key={col}>{countCell(matrix.columnTotals.get(col)??0,"",col)}</td>)}<td>{countCell(matrix.total)}</td></tr></tfoot>
+    </table></div>:<p className="sr-note">No accounts match this view.</p>}
+    {matrix&&matrix.total===0&&matrix.rows.length>0&&matrix.columns.length>0?<p className="sr-note">No accounts match these filters.</p>:null}
+    <p className="sr-note">Current records, grouped by registration or staff role assignment date in Philippine time. Access status is current, not historical, and “Not suspended” does not guarantee sign-in. Linked totals open matching users and suppliers only. Staff counts are aggregate-only.</p>
+    <h3>Refine the report</h3>
     <AccountAnalysisForm key={JSON.stringify(view)} action={accountRoute+"#account-analysis"}>
      <input type="hidden" name="view" value="analysis"/>
      <input type="hidden" name="cubeFocus" value={view.focus}/>
@@ -102,24 +127,6 @@ export default function AccountAnalysis({view,cells,listUrl,checkedAt}:{view:Cub
      </details>
      <div className="ac-report-actions"><SubmitButton label="Apply report filters" pendingLabel="Updating report…"/></div>
     </AccountAnalysisForm>
-    <p className="sr-note"><strong>Applied filters</strong> · {scope}{view.focus?" · Drilled into "+labelTime(view.focus):""}</p>
-    <nav className="ac-drills ac-time-nav" aria-label="Account analysis controls">
-     {hasTime?<span>By {view.timeLevel}</span>:null}
-     {hasTime&&up&&view.timeLevel!=="year"?<Link className="ac-control" prefetch={false} href={cubeHref(up)}>↑ Drill up to {up.timeLevel==="year"?"years":"quarters"}</Link>:null}
-     {hasTime&&down?<Link className="ac-control" prefetch={false} href={cubeHref(down)}>↓ Drill down to {down.timeLevel==="quarter"?"quarters":"months"}</Link>:null}
-     {view.focus?<Link className="sr-link" prefetch={false} href={cubeHref({...view,focus:""})}>Clear drill focus</Link>:null}
-     <Link className="ac-control" prefetch={false} href={cubeHref({...view,row:view.col,col:view.row})}>Pivot rows and columns</Link>
-     <Link className="sr-link" prefetch={false} href={cubeHref(parseCubeView({},roles))}>Reset report</Link>
-    </nav>
-    {matrix&&matrix.rows.length&&matrix.columns.length?<div className="sa-table-wrap"><table className="sa-table ac-table" aria-label={rowLabel+" by "+colLabel}>
-     <thead><tr><th scope="col">{rowLabel}</th>{matrix.columns.map(col=><th key={col} scope="col">{heading(view.col,col)}</th>)}<th scope="col">Total</th></tr></thead>
-     <tbody>{matrix.rows.map(row=><tr key={row}><th scope="row">{heading(view.row,row)}</th>
-      {matrix.columns.map(col=><td key={col}>{countCell(matrix.counts.get(row)?.get(col)??0,row,col)}</td>)}
-      <td>{countCell(matrix.rowTotals.get(row)??0,row)}</td></tr>)}</tbody>
-     <tfoot><tr><th scope="row">Total</th>{matrix.columns.map(col=><td key={col}>{countCell(matrix.columnTotals.get(col)??0,"",col)}</td>)}<td>{countCell(matrix.total)}</td></tr></tfoot>
-    </table></div>:<p className="sr-note">No accounts match this view.</p>}
-    {matrix&&matrix.total===0&&matrix.rows.length>0&&matrix.columns.length>0?<p className="sr-note">No accounts match these filters.</p>:null}
-    <p className="sr-note">Current records, grouped by registration or staff role assignment date in Philippine time. Access status is current, not historical, and “Not suspended” does not guarantee sign-in. Linked totals open matching users and suppliers only. Staff counts are aggregate-only.</p>
     {checkedAt?<p className="sr-note">Checked <time dateTime={checkedAt}>{new Intl.DateTimeFormat("en-PH",{dateStyle:"medium",timeStyle:"short",timeZone:"Asia/Manila"}).format(new Date(checkedAt))}</time> PHT</p>:null}
    </>}
   </div>
