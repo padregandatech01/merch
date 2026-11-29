@@ -1,0 +1,4 @@
+.questions{display:flex;flex-wrap:wrap;gap:.5rem;margin:.75rem 0 1.25rem}
+.questions a{display:inline-flex;align-items:center;min-height:44px;padding:.55rem .8rem;border:1px solid currentColor;border-radius:5px;color:inherit;text-decoration:underline;text-underline-offset:.18em;overflow-wrap:anywhere}
+.questions a:focus-visible{outline:3px solid currentColor;outline-offset:2px}
+@media(max-width:520px){.questions{display:grid}.questions a{width:100%}}
