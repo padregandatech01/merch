@@ -1,3 +1,4 @@
+import SubmitButton from "@/app/components/feedback/submit-button";
 import { redirect } from "next/navigation";
 import AuthCard from "@/app/components/auth-card";
 import { resetPassword } from "@/app/actions/password-recovery";
@@ -29,7 +30,7 @@ export default async function ResetPasswordPage({ searchParams }: {
         <label htmlFor="confirm-password">Confirm new password</label>
         <input id="confirm-password" name="confirm_password" type="password" autoComplete="new-password"
           minLength={12} maxLength={128} required />
-        <button className="me-submit" type="submit">Save password</button>
+        <SubmitButton className="me-submit" pendingLabel="Saving password…">Save password</SubmitButton>
       </form>
     </AuthCard>
   );

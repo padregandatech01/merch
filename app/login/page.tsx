@@ -1,3 +1,4 @@
+import SubmitButton from "@/app/components/feedback/submit-button";
 import AuthCard from "@/app/components/auth-card";
 import Link from "next/link";
 import {signIn} from "@/app/actions/auth";
@@ -13,7 +14,7 @@ return <AuthCard><h1>Sign in</h1><p>Access your shop, supplier workspace, or sto
  {error&&<p role="alert" className="me-alert">{error}</p>}{notice&&<p role="status">{notice}</p>}
  <form action={signIn}><label htmlFor="me-email">Email or username</label><input id="me-email" name="email" type="text" autoComplete="username" required/>
  <label htmlFor="me-pass">Password</label><PasswordField/><Link className="mt-3 inline-block text-sm font-semibold underline underline-offset-4" href="/forgot-password">Forgot password?</Link>
-      <button className="me-submit" type="submit">Sign in</button></form>
+      <SubmitButton className="me-submit" pendingLabel="Signing in…">Sign in</SubmitButton></form>
  <p><Link className="portal-inline-link" href="/register">Create buyer account</Link></p>
  </AuthCard>;
 }

@@ -1,3 +1,4 @@
+import SubmitButton from "@/app/components/feedback/submit-button";
 import {redirect} from "next/navigation";
 import {signOut} from "@/app/actions/auth";
 import {decideInvitation,chooseSupplierEmail,completeSupplierAccount} from "@/app/actions/supplier-relationships";
@@ -29,7 +30,7 @@ export default async function InvitationWorkspace({searchParams}:{searchParams:P
   <header className="sr-top"><div><span className="sr-kicker">{departmentName} / Private invitation workspace</span>
    <h1>Welcome, {account.display_name}</h1>
    <p>Discuss the proposal with our team before deciding whether to become a supplier.</p></div>
-   <form action={signOut}><button type="submit" className="sr-link">Sign out</button></form>
+   <form action={signOut}><SubmitButton className="sr-link" pendingLabel="Signing out…">Sign out</SubmitButton></form>
   </header>
   {p.error&&<p className="sr-alert" role="alert">{errors[p.error]??"Unable to complete the request."}</p>}
   {p.notice&&<p className="sr-alert" role="status">{notices[p.notice]??"Your request was saved."}</p>}

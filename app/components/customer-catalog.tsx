@@ -1,3 +1,4 @@
+import SubmitButton from "@/app/components/feedback/submit-button";
 import { createClient } from "@/lib/supabase/server";
 import CustomerBag from "./customer-bag";
 import Form from "next/form";
@@ -29,7 +30,7 @@ export default async function CustomerCatalog({ id, displayName, query, page, ba
   return <main className="sr-shell sp-panel retail-shop" data-dept={departmentId}>
     <header className="sr-top">
       <div><p className="sr-kicker">{departmentName}</p><h1>{catalogConfig.title}</h1><p>{displayName}</p></div>
-      <form action={signOut}><button className="sp-signout" type="submit">Sign out</button></form>
+      <form action={signOut}><SubmitButton className="sp-signout" pendingLabel="Signing out…">Sign out</SubmitButton></form>
     </header>
     <nav aria-label="Shop sections" className="sp-nav">
       <Link href={catalogHref} aria-current={!bagView ? "page" : undefined}>Shop catalog</Link>
