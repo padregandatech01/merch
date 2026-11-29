@@ -9,7 +9,7 @@ export default async function Login({searchParams}:{searchParams:Promise<{error?
  const p=await searchParams;
  const error=p.error?messages[p.error]??messages.invalid:null;
  const notice=p.notice==="password-reset"?"Password updated. Sign in with your new password.":p.notice==="check-email"?"If registration was accepted, check your email for a confirmation link.":null;
-return <AuthCard><h1>Sign in</h1><p>Buyers and merchandise suppliers</p>
+return <AuthCard><h1>Sign in</h1><p>Access your shop, supplier workspace, or store administration.</p>
  {error&&<p role="alert" className="me-alert">{error}</p>}{notice&&<p role="status">{notice}</p>}
  <form action={signIn}><label htmlFor="me-email">Email or username</label><input id="me-email" name="email" type="text" autoComplete="username" required/>
  <label htmlFor="me-pass">Password</label><PasswordField/><Link className="mt-3 inline-block text-sm font-semibold underline underline-offset-4" href="/forgot-password">Forgot password?</Link>

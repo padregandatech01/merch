@@ -1,7 +1,7 @@
 import Link from "next/link";
 import SupplierPanelHeader from "@/app/components/supplier-panel-header";
 import type {requirePortal} from "@/lib/auth/authorization";
-import {accountLabels,departmentId} from "@/lib/portal/config";
+import {accountLabels,departmentId,supplierWorkPanelName} from "@/lib/portal/config";
 import {readSupplierConversation} from "@/lib/portal/supplier-panel";
 import {applicationStep,hasUnreadSupplierActivity} from "@/lib/portal/supplier-panel-state";
 
@@ -25,6 +25,11 @@ export default async function SupplierPanel({identity,description,submitted,fail
   {submitted?<p className="sr-alert" role="status">Application submitted for review.</p>:null}
   {failed?<p className="sr-alert" role="alert">The application could not be updated. Check its current status before trying again.</p>:null}
   <div className="sp-grid">
+   {supplierWorkPanelName(account.account_type) && <section className="sr-card retail-work-card">
+    <h2>{supplierWorkPanelName(account.account_type)}</h2>
+    <p>Prepare supplies, edit drafts and follow submitted versions.</p>
+    <Link className="sr-link" href="/portal/supply">Manage supplies →</Link>
+   </section>}
    <section className="sr-card" aria-labelledby="sp-next">
     <h2 id="sp-next">Supplier application</h2>
     <span className="sr-chip">{step.label}</span>

@@ -28,8 +28,8 @@ function entries(raw: string): Saved[] {
   }
 }
 
-export default function CustomerBag({ user, items, cart }: {
-  user: string; items: Item[]; cart: {revision: number; lines: Saved[]} | null;
+export default function CustomerBag({ user, items, cart, bagView }: {
+  bagView: boolean; user: string; items: Item[]; cart: {revision: number; lines: Saved[]} | null;
 }) {
   const [pending, start] = useTransition();
   const [message, setMessage] = useState("");
@@ -45,14 +45,15 @@ export default function CustomerBag({ user, items, cart }: {
   }
 
   return <>
-    {items.length ? <ul className="sr-list">{items.map(item => {
+    {!bagView && items.length ? <ul className="sr-list retail-products">{items.map(item => {
       const quantity = saved.find(line => line.id === item.id)?.quantity ?? 0;
       return <li className="sr-list-item" key={item.id}>
         <div><strong>{item.title}</strong><small>{item.label} · {peso.format((item.price ?? 0) / 100)}</small></div>
         <button disabled={!cart || pending || quantity >= (item.available ?? 0)} onClick={() => change(item, quantity + 1)}>Add to bag<span className="sr-only"> {item.title}</span></button>
       </li>;
     })}</ul> : null}
-    <section className="sr-card" aria-labelledby="bag">
+    {!bagView && message && <p role="status">{message}</p>}
+    {bagView && <div className="retail-bag">
       <h2 id="bag">Your bag</h2>
       <p role="status">{message || (cart ? "Saved to your buyer account." : "Your bag is unavailable.")}</p>
       {saved.length ? <ul className="sr-list">{saved.map(line => <li className="sr-list-item" key={line.id}>
@@ -61,6 +62,6 @@ export default function CustomerBag({ user, items, cart }: {
       </li>)}</ul> : cart ? <p>Your bag is empty.</p> : null}
       {previous.length ? <details><summary>Previously saved in this browser</summary><ul>{previous.map(line =>
         <li key={line.id}>{line.quantity} × {line.title}</li>)}</ul><p>Select available items above to add them at today’s price.</p></details> : null}
-    </section>
+    </div>}
   </>;
 }

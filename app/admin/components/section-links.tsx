@@ -1,5 +1,6 @@
 "use client";
 
+import { LayoutDashboard, Warehouse, Users, Factory } from "lucide-react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { departmentId } from "@/lib/portal/config";
@@ -25,10 +26,10 @@ export default function SectionLinks({ homeLabel }: { homeLabel: string }) {
   const path = usePathname();
   return (
     <>
-      <Link href="/admin" aria-current={path === "/admin" ? "page" : undefined}>{homeLabel}</Link>
-      <Link href="/admin/accounts" aria-current={within(path, "/admin/accounts") ? "page" : undefined}>Account Access</Link>
-      <Link href="/admin/inventory" aria-current={within(path, "/admin/inventory") ? "page" : undefined}>Inventory</Link>
-      <Link href={supplierViews[0].href} aria-current={activeSupplierView(path) ? "page" : undefined}>Suppliers</Link>
+      <Link href="/admin" aria-current={path === "/admin" ? "page" : undefined}><LayoutDashboard aria-hidden="true"/>{homeLabel}</Link>
+      <Link href="/admin/accounts" aria-current={within(path, "/admin/accounts") ? "page" : undefined}><Users aria-hidden="true"/>Accounts</Link>
+      <Link href="/admin/inventory" aria-current={within(path, "/admin/inventory") ? "page" : undefined}><Warehouse aria-hidden="true"/>Inventory</Link>
+      <Link href={supplierViews[0].href} aria-current={activeSupplierView(path) ? "page" : undefined}><Factory aria-hidden="true"/>Suppliers</Link>
     </>
   );
 }
