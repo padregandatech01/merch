@@ -1,3 +1,4 @@
+import SubmitButton from "@/app/components/feedback/submit-button";
 import Link from "next/link";
 import { signOut } from "@/app/actions/auth";
 import { accountLabels, departmentName, supplierWorkPanelName } from "@/lib/portal/config";
@@ -31,7 +32,7 @@ export default function SupplierPanelHeader({
         {description ? <p>{description}</p> : null}
       </div>
       <form action={signOut}>
-        <button type="submit" className="sp-signout">Sign out</button>
+        <SubmitButton className="sp-signout" pendingLabel="Signing out…">Sign out</SubmitButton>
       </form>
     </header>
     <nav className="sp-nav" aria-label="Supplier panel navigation">

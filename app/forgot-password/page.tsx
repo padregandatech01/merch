@@ -1,3 +1,4 @@
+import SubmitButton from "@/app/components/feedback/submit-button";
 import Link from "next/link";
 import AuthCard from "@/app/components/auth-card";
 import { requestPasswordRecovery } from "@/app/actions/password-recovery";
@@ -23,7 +24,7 @@ export default async function ForgotPasswordPage({ searchParams }: {
         <form action={requestPasswordRecovery}>
           <label htmlFor="recovery-email">Sign-in email</label>
           <input id="recovery-email" name="email" type="email" autoComplete="email" maxLength={254} required />
-          <button className="me-submit" type="submit">Send reset link</button>
+          <SubmitButton className="me-submit" pendingLabel="Sending reset link…">Send reset link</SubmitButton>
         </form>
       )}
       <Link className="mt-3 inline-block text-sm font-semibold underline underline-offset-4" href="/login">Back to sign in</Link>

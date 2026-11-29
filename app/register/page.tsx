@@ -1,3 +1,4 @@
+import SubmitButton from "@/app/components/feedback/submit-button";
 import AuthCard from "@/app/components/auth-card";
 import Link from "next/link";
 import {register} from "@/app/actions/auth";
@@ -14,7 +15,7 @@ export default async function BuyerRegistration({searchParams}:{searchParams:Pro
     <label htmlFor="store-name">Your name<input id="store-name" name="display_name" autoComplete="name" minLength={2} maxLength={80} required/></label>
     <label htmlFor="store-email">Email address<input id="store-email" name="email" type="email" autoComplete="email" maxLength={254} required/></label>
     <NewPasswordFields/>
-    <button className="me-submit" type="submit">Create buyer account</button>
+    <SubmitButton className="me-submit" pendingLabel="Creating buyer account…">Create buyer account</SubmitButton>
    </form>
    <p>Email confirmation may be required before you sign in.</p>
    <Link href="/login">Already have an account? Sign in</Link>
