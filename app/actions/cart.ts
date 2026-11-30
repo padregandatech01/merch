@@ -9,6 +9,7 @@ export async function changeCart(listing: string, quantity: number, price: numbe
     p_listing: listing, p_quantity: quantity, p_price: price, p_revision: revision,
   });
   revalidatePath("/portal");
+  revalidatePath("/portal/bag");
   if (error) return "Your bag could not be updated. Try again.";
   switch (data) {
     case "saved": return "Bag updated.";

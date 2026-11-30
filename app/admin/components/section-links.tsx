@@ -1,6 +1,6 @@
 "use client";
 
-import { LayoutDashboard, Warehouse, Users, Factory } from "lucide-react";
+import { ChartNoAxesColumn, LayoutDashboard, Warehouse, Users, Factory } from "lucide-react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { departmentId } from "@/lib/portal/config";
@@ -28,7 +28,8 @@ export default function SectionLinks({ homeLabel }: { homeLabel: string }) {
     <>
       <Link href="/admin" aria-current={path === "/admin" ? "page" : undefined}><LayoutDashboard aria-hidden="true"/>{homeLabel}</Link>
       <Link href="/admin/accounts" aria-current={within(path, "/admin/accounts") ? "page" : undefined}><Users aria-hidden="true"/>Accounts</Link>
-      <Link href="/admin/inventory" aria-current={within(path, "/admin/inventory") ? "page" : undefined}><Warehouse aria-hidden="true"/>Inventory</Link>
+      <Link href="/admin/inventory" aria-current={within(path, "/admin/inventory") ? "page" : undefined}><Warehouse aria-hidden="true"/>Stock</Link>
+      <Link href="/admin/reports" aria-current={within(path, "/admin/reports") ? "page" : undefined}><ChartNoAxesColumn aria-hidden="true"/>Reports</Link>
       <Link href={supplierViews[0].href} aria-current={activeSupplierView(path) ? "page" : undefined}><Factory aria-hidden="true"/>Suppliers</Link>
     </>
   );
@@ -45,4 +46,11 @@ export function SupplierTabs() {
       ))}
     </nav>
   );
+}
+
+
+export function MobileMenu() {
+  const pathname=usePathname();
+  return <details className="merch-mobile-menu" key={pathname}><summary>Menu</summary>
+    <nav aria-label="Store navigation"><SectionLinks homeLabel="Store overview"/></nav></details>;
 }

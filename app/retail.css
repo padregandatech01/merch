@@ -134,3 +134,22 @@ body { background: var(--retail-paper); color: var(--retail-ink); }
   .me-app .store-list-card .sr-filter { display: grid; grid-template-columns: minmax(0,1fr); }
   .me-app .store-list-card .sr-filter :is(input,select) { width: 100%; }
 }
+.merch-mobile-menu { display: none; }
+.buyer-account { position: relative; }
+.buyer-account summary,.merch-mobile-menu summary { cursor: pointer; min-height: 44px; padding: 10px 14px; border: 1px solid currentColor; border-radius: 5px; }
+.buyer-account>div { position: absolute; right: 0; z-index: 2; min-width: 12rem; padding: 14px; background: var(--retail-white); border: 1px solid var(--retail-line); }
+.bag-line-actions { display: flex; gap: 6px; flex-wrap: wrap; }
+.bag-line-actions button { min-width: 44px; min-height: 44px; }
+.merch-report-list { background: var(--retail-white); list-style: none; margin: 0; padding: 0 20px; border: 1px solid var(--retail-line); border-radius: 5px; }
+.merch-report-list li { padding: 15px 0; }
+.merch-report-list li+li { border-top: 1px solid var(--retail-line); }
+.merch-report-list a { font-weight: 700; text-decoration: underline; }
+.merch-report-list p { margin: 5px 0 0; color: var(--retail-muted); }
+@media(max-width:830px) {
+  .me-app .me-app-nav { display: flex; flex-direction: row; align-items: baseline; justify-content: space-between; flex-wrap: wrap; }
+  .me-app .me-app-nav .merch-desktop-menu { display: none; }
+  .merch-mobile-menu { display: block; }
+  .merch-mobile-menu[open] { flex: 1 0 100%; }
+  .merch-mobile-menu summary { width: fit-content; }
+  .merch-mobile-menu nav { margin-top: 8px; }
+}

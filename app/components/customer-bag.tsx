@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { changeCart } from "@/app/actions/cart";
 import { useState, useTransition, useSyncExternalStore } from "react";
 
@@ -39,6 +40,8 @@ export default function CustomerBag({ user, items, cart, bagView }: {
   };
   const previous = entries(useSyncExternalStore(subscribe, read, () => "[]"));
   const saved = cart?.lines ?? [];
+  const subtotal = saved.reduce((sum,line)=>sum+BigInt(line.price)*BigInt(line.quantity),BigInt(0));
+  const subtotalLabel = "₱"+(subtotal/BigInt(100)).toLocaleString("en-PH")+"."+String(subtotal%BigInt(100)).padStart(2,"0");
   function change(item: Item, quantity: number) {
     if (!cart) return;
     start(async () => setMessage(await changeCart(item.id, quantity, item.price ?? 0, cart.revision)));
@@ -54,14 +57,17 @@ export default function CustomerBag({ user, items, cart, bagView }: {
     })}</ul> : null}
     {!bagView && message && <p role="status">{message}</p>}
     {bagView && <div className="retail-bag">
-      <h2 id="bag">Your bag</h2>
+
       <p role="status">{message || (cart ? "Saved to your buyer account." : "Your bag is unavailable.")}</p>
       {saved.length ? <ul className="sr-list">{saved.map(line => <li className="sr-list-item" key={line.id}>
         <div><strong>{line.title}</strong><small>{line.quantity} × {peso.format(line.price / 100)}</small></div>
-        <button disabled={pending} onClick={() => change({ ...line, label: "" }, 0)}>Remove<span className="sr-only"> {line.title}</span></button>
-      </li>)}</ul> : cart ? <p>Your bag is empty.</p> : null}
+        <div className="bag-line-actions"><button disabled={pending || line.quantity===1} aria-label={"Decrease quantity of "+line.title} onClick={() => change({ ...line,label:"" },line.quantity-1)}>−</button>
+        <button disabled={pending} aria-label={"Increase quantity of "+line.title} onClick={() => change({ ...line,label:"" },line.quantity+1)}>+</button>
+        <button disabled={pending} onClick={() => change({ ...line, label: "" }, 0)}>Remove<span className="sr-only"> {line.title}</span></button></div>
+      </li>)}</ul> : cart ? <p>Your bag is empty. <Link href="/portal" className="sr-link">Browse the shop</Link></p> : null}
+      {saved.length > 0 && <p><strong>Item subtotal</strong> {subtotalLabel}</p>}
       {previous.length ? <details><summary>Previously saved in this browser</summary><ul>{previous.map(line =>
-        <li key={line.id}>{line.quantity} × {line.title}</li>)}</ul><p>Select available items above to add them at today’s price.</p></details> : null}
+        <li key={line.id}>{line.quantity} × {line.title}</li>)}</ul><p>Open the shop to add available items at today’s price.</p></details> : null}
     </div>}
   </>;
 }

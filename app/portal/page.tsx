@@ -1,3 +1,4 @@
+import { redirect } from "next/navigation";
 import SupplierPanel from "@/app/components/supplier-panel";
 import CustomerCatalog from "@/app/components/customer-catalog";
 import {requirePortal} from "@/lib/auth/authorization";
@@ -13,5 +14,6 @@ export default async function DepartmentPortal({searchParams}:{searchParams:Prom
    submitted={p.notice==="submitted"} failed={!!p.error}/>;
  }
  const params=await searchParams;
- return <CustomerCatalog id={user.id} displayName={account.display_name} query={params.q} page={params.page} bagView={params.view==="bag"} />;
+ if(params.view==="bag") redirect("/portal/bag?"+new URLSearchParams({q:params.q ?? "",page:params.page ?? "1"}));
+ return <CustomerCatalog id={user.id} displayName={account.display_name} query={params.q} page={params.page} bagView={false} />;
 }

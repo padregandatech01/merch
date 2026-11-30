@@ -1,11 +1,12 @@
 import Link from "next/link";
-import { ArrowUpRight, Factory, Users, Warehouse } from "lucide-react";
+import { ArrowUpRight, ChartNoAxesColumn, Factory, Users, Warehouse } from "lucide-react";
 import { requireAdmin } from "@/lib/auth/authorization";
 
 const sections = [
-  { href: "/admin/inventory", icon: Warehouse, title: "Warehouse inventory", description: "Check daily stock, reservations and carrying value by product and warehouse." },
-  { href: "/admin/relations", icon: Factory, title: "Supplier workspace", description: "Review submissions, invite suppliers and follow conversations." },
-  { href: "/admin/accounts", icon: Users, title: "Account access", description: "Find buyers and suppliers, manage sign-in and review account activity." },
+  { href: "/admin/inventory", icon: Warehouse, title: "Stock", description: "Check daily stock, reservations and carrying value by product and warehouse." },
+  { href: "/admin/relations", icon: Factory, title: "Suppliers", description: "Review submissions, invite suppliers and follow conversations." },
+  { href: "/admin/reports", icon: ChartNoAxesColumn, title: "Reports", description: "Explore closing stock, supplier activity and account totals." },
+  { href: "/admin/accounts", icon: Users, title: "Accounts", description: "Find buyers and suppliers, manage sign-in and review account activity." },
 ];
 
 export default async function AdminHome() {

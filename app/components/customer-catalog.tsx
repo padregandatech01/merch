@@ -19,8 +19,8 @@ export default async function CustomerCatalog({ id, displayName, query, page, ba
   const current = Math.max(1, Math.min(100000, requested));
   const client = createAdminClient();
   const buyer = await createClient();
-  const cart = await buyer.rpc("merch_buyer_cart");
-  const response = bagView ? null : await client?.rpc("department_customer_catalog", { p_actor: id, p_query: search, p_page: current });
+  const [cart,response] = await Promise.all([buyer.rpc("merch_buyer_cart"),
+    bagView ? null : client?.rpc("department_customer_catalog", { p_actor: id, p_query: search, p_page: current })]);
   const data: Result | null = response?.error || !Array.isArray(response?.data?.items) ? null : response.data;
   const items = data?.items.slice(0,24) ?? [];
   const canAdvance = (data?.items.length ?? 0) > 24;
@@ -29,17 +29,19 @@ export default async function CustomerCatalog({ id, displayName, query, page, ba
 
   return <main className="sr-shell sp-panel retail-shop" data-dept={departmentId}>
     <header className="sr-top">
-      <div><p className="sr-kicker">{departmentName}</p><h1>{catalogConfig.title}</h1><p>{displayName}</p></div>
-      <form action={signOut}><SubmitButton className="sp-signout" pendingLabel="Signing out…">Sign out</SubmitButton></form>
+      <div><p className="sr-kicker">{departmentName}</p><h1>{bagView ? "Your bag" : "Shop"}</h1></div>
+      <details className="buyer-account"><summary>Account</summary><div><strong>{displayName}</strong>
+        <form action={signOut}><SubmitButton className="sp-signout" pendingLabel="Signing out…">Sign out</SubmitButton></form>
+      </div></details>
     </header>
-    <nav aria-label="Shop sections" className="sp-nav">
-      <Link href={catalogHref} aria-current={!bagView ? "page" : undefined}>Shop catalog</Link>
-      <Link href={catalogHref + "&view=bag"} aria-current={bagView ? "page" : undefined}>Your bag</Link>
+    <nav aria-label="Buyer navigation" className="sp-nav">
+      <Link href={catalogHref} aria-current={!bagView ? "page" : undefined}>Shop</Link>
+      <Link href={"/portal/bag?"+new URLSearchParams({q:search,page:String(current)})} aria-current={bagView ? "page" : undefined}>Bag</Link>
     </nav>
-    <section className="sr-card" aria-labelledby={bagView ? "bag" : "browse"}>
+    <section className="sr-card" aria-label={bagView ? "Bag contents" : "Products"}>
       {!bagView && <><h2 id="browse">{catalogConfig.label}</h2>
       <Form action="/portal" className="sr-filter">
-        <label>Search by title<input type="search" name="q" defaultValue={search} maxLength={100} /></label>
+        <label>Search products<input type="search" name="q" defaultValue={search} maxLength={100} /></label>
         <button type="submit">Search</button>
         {search ? <Link className="sr-link" href="/portal">Clear search</Link> : null}
       </Form>
