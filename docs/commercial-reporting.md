@@ -1,0 +1,7 @@
+# Department sales reporting
+
+The reporting day runs from midnight to midnight in Asia/Manila. A trusted closing operator reconciles delivery evidence and approved effective item credits to the department control totals. The scope also covers inspected returns and their supported original costs.
+
+For a completed day, inspect the private `merch_analytics.commercial_events` ledger and call `merch_analytics.commercial_digest(day)`. After checking that the evidence covers the full department day, pass the reviewed digest and reconciliation evidence reference to `merch_analytics.close_commercial_day(day, digest, evidence_ref)`. This operation requires warehouse-owner access. An identical replay returns its existing revision. A corrected fact invalidates the close automatically. Review the source change and record the corrected digest to restore coverage. To withdraw coverage set `revoked_at` on the current `merch_analytics.commercial_close` revision. Previous revisions remain available to the operator.
+
+The report rechecks every selected day against its latest close. A day without independent coverage evidence is unavailable. A reviewed day with no matching events contributes zero. Monetary calculations use integer PHP centavos. Buyer ranks use delivered item sales less effective item credits. The department shows all first-place ties with positive spend. Gross profit deducts matched cost and adds supported original cost recovered from inspected returns. Missing cost makes profit unavailable. Buyer identities stay local.

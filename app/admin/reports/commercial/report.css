@@ -1,0 +1,6 @@
+.commercial-filters{display:flex;align-items:end;flex-wrap:wrap;gap:.8rem;margin:1.25rem 0}
+.commercial-filters label{display:grid;gap:.35rem;max-width:100%}
+.commercial-filters input,.commercial-filters select{max-width:100%;border:1px solid currentColor;border-radius:.3rem;background:var(--surface,white);color:#222;padding:.5rem}
+.commercial-table{overflow:auto}.commercial-table table{border-collapse:collapse;width:100%}
+.commercial-table td,.commercial-table th{padding:.6rem;border-bottom:1px solid currentColor;text-align:right}
+.commercial-table td:first-child,.commercial-table th:first-child{text-align:left}
