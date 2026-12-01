@@ -1,6 +1,6 @@
 "use client";
 
-import { ChartNoAxesColumn, LayoutDashboard, Warehouse, Users, Factory } from "lucide-react";
+import { PackageCheck, ChartNoAxesColumn, LayoutDashboard, Warehouse, Users, Factory } from "lucide-react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { departmentId } from "@/lib/portal/config";
@@ -27,6 +27,7 @@ export default function SectionLinks({ homeLabel }: { homeLabel: string }) {
   return (
     <>
       <Link href="/admin" aria-current={path === "/admin" ? "page" : undefined}><LayoutDashboard aria-hidden="true"/>{homeLabel}</Link>
+      <Link href="/admin/orders" aria-current={within(path,"/admin/orders") ? "page" : undefined}><PackageCheck aria-hidden="true"/>Orders</Link>
       <Link href="/admin/accounts" aria-current={within(path, "/admin/accounts") ? "page" : undefined}><Users aria-hidden="true"/>Accounts</Link>
       <Link href="/admin/inventory" aria-current={within(path, "/admin/inventory") ? "page" : undefined}><Warehouse aria-hidden="true"/>Stock</Link>
       <Link href="/admin/reports" aria-current={within(path, "/admin/reports") ? "page" : undefined}><ChartNoAxesColumn aria-hidden="true"/>Reports</Link>

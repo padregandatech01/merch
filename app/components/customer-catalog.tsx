@@ -1,3 +1,4 @@
+import {payMongoCheckoutReady} from "@/lib/payments/paymongo";
 import SubmitButton from "@/app/components/feedback/submit-button";
 import { createClient } from "@/lib/supabase/server";
 import CustomerBag from "./customer-bag";
@@ -37,6 +38,7 @@ export default async function CustomerCatalog({ id, displayName, query, page, ba
     <nav aria-label="Buyer navigation" className="sp-nav">
       <Link href={catalogHref} aria-current={!bagView ? "page" : undefined}>Shop</Link>
       <Link href={"/portal/bag?"+new URLSearchParams({q:search,page:String(current)})} aria-current={bagView ? "page" : undefined}>Bag</Link>
+      <Link href="/portal/orders">Orders</Link>
     </nav>
     <section className="sr-card" aria-label={bagView ? "Bag contents" : "Products"}>
       {!bagView && <><h2 id="browse">{catalogConfig.label}</h2>
@@ -48,7 +50,7 @@ export default async function CustomerCatalog({ id, displayName, query, page, ba
       {!data ? <p className="sr-alert" role="status">{catalogConfig.error}</p>
         : !items.length ? <p role="status">{current > 1 ? "There are no more results." : search ? "No matching results." : catalogConfig.empty}</p> : null}</>}
       <CustomerBag bagView={bagView} items={items} cart={cart.error ? null : cart.data} user={id} />
-      {bagView && <p className="sr-note">Checkout is currently unavailable.</p>}
+      {bagView && cart.data?.lines?.length > 0 && (payMongoCheckoutReady() ? <Link className="sr-link" href="/portal/checkout">Continue to checkout</Link> : <p className="sr-note">Online checkout is currently unavailable.</p>)}
       {data && (current > 1 || canAdvance) ? <nav className="sr-pages" aria-label="Catalog pages">
         {current > 1 ? <Link href={pageHref(current - 1)}>Previous</Link> : null}
         <span>Page {current}</span>
