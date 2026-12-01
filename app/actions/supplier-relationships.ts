@@ -44,20 +44,21 @@ export async function sendRelationshipMessage(form:FormData){
 export async function decideInvitation(form:FormData){
  const choice=String(form.get("decision")??"");
  if(!["accept","decline"].includes(choice))redirect("/invitation?error=invalid");
- const {user,relationship}=await requireSupplierIdentity();
+ const {user,relationship,retainsCustomerAccess}=await requireSupplierIdentity();
  if(!relationship||!["invited","discussing"].includes(relationship.status))redirect("/invitation?error=changed");
  const db=adminDb(),now=new Date().toISOString();
- const values=choice==="accept"?{status:"accepted",accepted_at:now,updated_at:now}:
+ const values=choice==="accept"?(retainsCustomerAccess?{status:"completed",accepted_at:now,completed_at:now,updated_at:now}:{status:"accepted",accepted_at:now,updated_at:now}):
    {status:"declined",declined_at:now,updated_at:now};
  const {data,error}=await db.from("supplier_relationships").update(values)
   .eq("id",relationship.id).eq("user_id",user.id).eq("status",relationship.status).select("id").maybeSingle();
  if(error||!data)redirect("/invitation?error=changed");
  revalidatePath(target(relationship.id));revalidatePath("/admin/relations");revalidatePath("/invitation");
+ if(choice==="accept" && retainsCustomerAccess) redirect("/portal/application");
  redirect("/invitation?notice="+(choice==="accept"?"accepted":"declined"));
 }
 export async function chooseSupplierEmail(form:FormData){
- const {db,user,relationship}=await requireSupplierIdentity();
- if(!relationship||relationship.status!=="accepted")redirect("/invitation?error=changed");
+ const {db,user,relationship,retainsCustomerAccess}=await requireSupplierIdentity();
+ if(retainsCustomerAccess || !relationship||relationship.status!=="accepted")redirect("/invitation?error=changed");
  const email=String(form.get("email")??"").trim().toLowerCase();
  if(email.length>254||!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email))redirect("/invitation?error=email");
  if(email===user.email?.toLowerCase())redirect("/invitation?notice=current-email");
@@ -78,8 +79,8 @@ export async function chooseSupplierEmail(form:FormData){
  redirect("/invitation?notice=verify-email");
 }
 export async function completeSupplierAccount(){
- const {user,relationship}=await requireSupplierIdentity();
- if(!relationship||relationship.status!=="accepted")redirect("/invitation?error=changed");
+ const {user,relationship,retainsCustomerAccess}=await requireSupplierIdentity();
+ if(retainsCustomerAccess || !relationship||relationship.status!=="accepted")redirect("/invitation?error=changed");
  if(!user.email_confirmed_at||user.new_email||relationship.requested_email&&relationship.requested_email!==user.email?.toLowerCase())
   redirect("/invitation?error=confirm-email");
  const db=adminDb();

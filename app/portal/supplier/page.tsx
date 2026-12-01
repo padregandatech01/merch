@@ -17,7 +17,9 @@ export default async function SupplierWorkspace({searchParams}:{searchParams:Pro
   <header className="sr-top"><h1>Supplier workspace</h1><Link className="sr-link" href="/portal">Back to my account</Link></header>
   <section className="sr-card">
   {error && <p role="alert">The application could not be started. Review your existing supplier relationship or contact the department.</p>}
-  {!ready ? <p>Your supplier relationship needs department attention.</p> : kind ?
+  {!ready ? relationship.data ?
+    <Link className="sr-link" href="/invitation">Open supplier invitation</Link> :
+    <p>Your supplier relationship needs department attention.</p> : kind ?
    <><h2>{accountLabels[kind] ?? "Supplier"}</h2>
      <Link className="sr-link" href="/portal/application">View supplier application</Link>
      {application.data?.status === "verified" && <p><Link className="sr-link" href="/portal/supply">Manage supplies</Link></p>}</> :

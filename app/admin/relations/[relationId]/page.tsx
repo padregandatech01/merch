@@ -25,7 +25,7 @@ export default async function RelationDetail({params,searchParams}:{
    </div><span className="sr-chip">{stages[r.status]??r.status}</span>
   </header>
   {p.error&&<p role="alert" className="sr-alert">{errors[p.error]??"This action could not be completed."}</p>}
-  {p.notice&&<p role="status" className="sr-alert">{p.notice==="invited"?"Invitation sent and conversation started.":p.notice==="revoked"?"Invitation revoked.":p.notice==="discussing"?"Conversation reopened.":p.notice==="read"?"Conversation marked as read.":"Conversation updated."}</p>}
+  {p.notice&&<p role="status" className="sr-alert">{p.notice==="in-account"?"Invitation added to the customer’s Supplier workspace.":p.notice==="invited"?"Invitation sent and conversation started.":p.notice==="revoked"?"Invitation revoked.":p.notice==="discussing"?"Conversation reopened.":p.notice==="read"?"Conversation marked as read.":"Conversation updated."}</p>}
   <section className="sr-card">
    <h2>Invitation and account details</h2>
    <dl className="sr-facts">

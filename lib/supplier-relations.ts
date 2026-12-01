@@ -30,9 +30,10 @@ export async function requireSupplierIdentity(){
   .select("id,user_id,supplier_type,invited_email,status,requested_email,created_at,updated_at,accepted_at,last_message_at,last_sender_kind,admin_read_at,supplier_read_at")
   .eq("user_id",user.id).maybeSingle();
  if(rError)redirect("/login?error=configuration");
- const type=isSupplier(account.account_type)?account.account_type:relationship?.status==="completed"?relationship.supplier_type:"";
+ const retainsCustomerAccess=!isSupplier(account.account_type);
+ const type=retainsCustomerAccess?relationship?.supplier_type??"":account.account_type;
  if(!isSupplier(type) || (!relationship&&!invitationTypes.includes(type)))redirect("/portal");
- return {db,user,account:{...account,account_type:type},relationship:relationship as Relationship|null};
+ return {db,user,retainsCustomerAccess,account:{...account,account_type:type},relationship:relationship as Relationship|null};
 }
 export async function getMessages(db:Awaited<ReturnType<typeof createClient>>,id:string,rawPage?:string){
  const n=Number(rawPage??"1"),page=Number.isSafeInteger(n)&&n>=1&&n<=100000?n:1;

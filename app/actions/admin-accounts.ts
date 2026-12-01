@@ -20,8 +20,20 @@ export async function inviteSupplier(_previous:InviteState,form:FormData):Promis
  if(!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)||email.length>254||
   displayName.length<2||displayName.length>80||!invitationTypes.includes(accountType)||
   message.length<40||message.length>3000)return {error:"invalid"};
- const origin=process.env.APP_ORIGIN,admin=service();
- if(!origin||!admin)return {error:"configuration"};
+ const admin=service();
+ if(!admin)return {error:"configuration"};
+ const {data:existingResult,error:existingError}=await admin.rpc("invite_existing_customer_supplier",{
+  p_staff:actor.id,p_email:email,p_kind:accountType,p_message:message
+ });
+ if(existingError || !existingResult)return {error:"unavailable"};
+ if(existingResult.state==="existing")return {error:"relationship_exists",relationshipId:existingResult.id};
+ if(existingResult.state==="invited") {
+  revalidatePath("/admin/relations");
+  redirect("/admin/relations/"+existingResult.id+"?notice=in-account");
+ }
+ if(existingResult.state!=="no_customer")return {error:"unavailable"};
+ const origin=process.env.APP_ORIGIN;
+ if(!origin)return {error:"configuration"};
  let inviteUrl:string;
  try{
   const base=new URL(origin);
