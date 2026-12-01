@@ -49,3 +49,13 @@
 .live:not(:empty) { position: static; }
 .chips { display: flex; flex-wrap: wrap; gap: 6px; }
 .chips a { min-height: 44px; display: inline-flex; align-items: center; overflow-wrap: anywhere; padding: 6px 12px; border-radius: 4px; background: #eff3e5; }
+
+.stockList {display:grid;grid-template-columns:repeat(auto-fit,minmax(min(16rem,100%),1fr));gap:.65rem;margin-block:1rem;}
+.stockList article {min-width:0;border:1px solid #c8d3cb;border-inline-start:.25rem solid #326045;border-radius:.45rem;padding:1rem;}
+.stockList h3 {margin:0;font-size:1.05rem;overflow-wrap:anywhere;}
+.stockList summary,.sheet summary {cursor:pointer;padding:.55rem 0;}
+.stockList dl {margin:0;}
+.stockList dl div {display:flex;justify-content:space-between;gap:.65rem;padding:.35rem 0;border-top:1px solid #c8d3cb;}
+.stockList dt {overflow-wrap:anywhere;min-width:0;}
+.stockList dd {margin:0;font-variant-numeric:tabular-nums;text-align:right;}
+.sheet {margin-block:1rem;}
