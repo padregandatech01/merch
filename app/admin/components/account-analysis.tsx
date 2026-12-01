@@ -115,16 +115,27 @@ export default function AccountAnalysis({view,cells,listUrl,checkedAt}:{view:Cub
      {hasTime&&up&&view.timeLevel!=="year"?<Link className="ac-control" prefetch={false} href={cubeHref(up)}>↑ Drill up to {up.timeLevel==="year"?"years":"quarters"}</Link>:null}
      {hasTime&&down?<Link className="ac-control" prefetch={false} href={cubeHref(down)}>↓ Drill down to {down.timeLevel==="quarter"?"quarters":"months"}</Link>:null}
      {view.focus?<Link className="sr-link" prefetch={false} href={cubeHref({...view,focus:""})}>Clear drill focus</Link>:null}
-     <Link className="ac-control" prefetch={false} href={cubeHref({...view,row:view.col,col:view.row})}>Swap rows and columns</Link>
+     <Link className="ac-control" prefetch={false} href={cubeHref({...view,row:view.col,col:view.row})}>Browse by {colLabel.toLowerCase()}</Link>
      <Link className="sr-link" prefetch={false} href={cubeHref(parseCubeView({},roles))}>Reset report</Link>
     </nav>
-    {matrix&&matrix.rows.length&&matrix.columns.length?<div className="sa-table-wrap"><table className="sa-table ac-table" aria-label={rowLabel+" by "+colLabel}>
+    {matrix&&matrix.rows.length&&matrix.columns.length?<>
+    <div className="account-breakdown" aria-label={"Browse by "+rowLabel.toLowerCase()}>
+     {matrix.rows.map(row=><article key={row}>
+      <header><h3>{heading(view.row,row)}</h3><strong>{countCell(matrix.rowTotals.get(row)??0,row)}</strong></header>
+      <details><summary>Breakdown by {colLabel.toLowerCase()}</summary><dl>
+       {matrix.columns.map(col=><div key={col}><dt>{heading(view.col,col)}</dt><dd>{countCell(matrix.counts.get(row)?.get(col)??0,row,col)}</dd></div>)}
+      </dl></details>
+     </article>)}
+     <p>Selection total · {countCell(matrix.total)}</p>
+    </div>
+    <details className="account-sheet"><summary>Open comparison table</summary>
+    <div className="sa-table-wrap" role="region" aria-label="Account comparison" tabIndex={0}><table className="sa-table ac-table" aria-label={rowLabel+" by "+colLabel}>
      <thead><tr><th scope="col">{rowLabel}</th>{matrix.columns.map(col=><th key={col} scope="col">{heading(view.col,col)}</th>)}<th scope="col">Total</th></tr></thead>
      <tbody>{matrix.rows.map(row=><tr key={row}><th scope="row">{heading(view.row,row)}</th>
       {matrix.columns.map(col=><td key={col}>{countCell(matrix.counts.get(row)?.get(col)??0,row,col)}</td>)}
       <td>{countCell(matrix.rowTotals.get(row)??0,row)}</td></tr>)}</tbody>
      <tfoot><tr><th scope="row">Total</th>{matrix.columns.map(col=><td key={col}>{countCell(matrix.columnTotals.get(col)??0,"",col)}</td>)}<td>{countCell(matrix.total)}</td></tr></tfoot>
-    </table></div>:<p className="sr-note">No accounts match this view.</p>}
+    </table></div></details></>:<p className="sr-note">No accounts match this view.</p>}
     {matrix&&matrix.total===0&&matrix.rows.length>0&&matrix.columns.length>0?<p className="sr-note">No accounts match these filters.</p>:null}
     <p className="sr-note">Current records, grouped by registration or staff role assignment date in Philippine time. Access status is current, not historical, and “Not suspended” does not guarantee sign-in. Linked totals open matching users and suppliers only. Staff counts are aggregate-only.</p>
 

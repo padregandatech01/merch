@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useCallback, useEffect, useRef, useState, type ReactNode } from "react";
-import { ArrowLeftRight, ChevronRight, SlidersHorizontal } from "lucide-react";
+import { ChevronRight, SlidersHorizontal } from "lucide-react";
 import styles from "./stock.module.css";
 
 import { questions, stockMatrix, type Axis, type Measure, type Snapshot, type Selection } from "@/lib/admin/stock-matrix";
@@ -135,7 +135,7 @@ export default function Explorer(initial: Report) {
     </details>
     <section className={styles.detail} aria-label="Stock breakdown" aria-busy={pending}>
       <div className={styles.bar}><div><h2>{questions[measure][1]}</h2><p>{labels[rows]} by {labels[column].toLowerCase()}</p></div>
-        <details className={styles.layout}><summary>Table layout</summary>{link({rows:column},<><ArrowLeftRight aria-hidden="true"/>Swap rows and columns</>)}</details></div>
+        {link({rows:column},<>Browse by {labels[column].toLowerCase()}</>)}</div>
       {(sku || warehouse) && <nav className={styles.trail} aria-label="Drill selection">
         {link({sku:"",warehouse:""},"All stock")}
         {sku && <><ChevronRight aria-hidden="true"/>{link({warehouse:""},sku, "Show "+sku+" at all warehouses")}</>}
@@ -143,13 +143,28 @@ export default function Explorer(initial: Report) {
       </nav>}
       {cells.length===0 ? <div className={styles.empty}><strong>No reviewed stock records</strong><p>{selection.day || sku || warehouse
         ? "Try another closing day, product or warehouse." : "A reconciled warehouse close will appear here once it is recorded."}</p></div> :
-        <><div className={styles.scroll} tabIndex={0} role="region" aria-label="Stock matrix, scroll for all columns"><table>
+        <><div className={styles.stockList}>
+          {shownRows.map(group=><article key={group}>
+            <h3>{link({[rows]:group,rows:column},group,"Explore "+labels[rows].toLowerCase()+" "+group)}</h3>
+            <details open={shownRows.length===1 || undefined}>
+              <summary>Stock by {labels[column].toLowerCase()}</summary>
+              <dl>{shownColumns.flatMap(item=>{
+                const entry=matrix.get(group)?.get(item);
+                return entry ? [<div key={item}>
+                  <dt>{link({[rows]:group,[column]:item},item)}</dt>
+                  <dd>{entry[measure]==null ? "Unavailable" : balance(BigInt(entry[measure]),measure)}</dd>
+                </div>] : [];
+              })}</dl>
+            </details>
+          </article>)}
+          </div><details className={styles.sheet}><summary>Open comparison table</summary>
+          <div className={styles.scroll} tabIndex={0} role="region" aria-label="Stock matrix, scroll for all columns"><table>
           <caption>{questions[measure][1]}{date ? " · "+date : ""}</caption>
           <thead><tr><th scope="col">{labels[rows]}</th>{shownColumns.map(c=><th key={c} scope="col">
             {link({[column]:c},c,"Focus "+labels[column].toLowerCase()+" "+c)}</th>)}</tr></thead>
           <tbody>{shownRows.map(r=><tr key={r}><th scope="row">{link({[rows]:r},r,"Focus "+labels[rows].toLowerCase()+" "+r)}</th>
             {shownColumns.map(c=>{const value=matrix.get(r)?.get(c)?.[measure];return <td key={c}>{value==null ? "Unavailable" : balance(BigInt(value),measure)}</td>;})}
-          </tr>)}</tbody></table></div>
+          </tr>)}</tbody></table></div></details>
           {rowPages>1 && <nav className={styles.pages} aria-label="Result rows">{rowPage>1 && link({rowPage:rowPage-1,colPage},"Previous rows")}
             <span>Rows page {rowPage} of {rowPages}</span>{rowPage<rowPages && link({rowPage:rowPage+1,colPage},"Next rows")}</nav>}
           {colPages>1 && <nav className={styles.pages} aria-label="Result columns">{colPage>1 && link({colPage:colPage-1,rowPage},"Previous columns")}
