@@ -43,12 +43,11 @@ export async function signIn(formData: FormData) {
  redirect("/portal");
 }
 export async function register(formData: FormData) {
- const displayName=String(formData.get("display_name")??"").trim();
  const email=String(formData.get("email")??"").trim().toLowerCase();
  const password=formData.get("password");
  const confirmation=formData.get("confirm_password");
  const accountType=String(formData.get("account_type")??"");
- if (!selfSignupTypes.includes(accountType) || displayName.length<2 || displayName.length>80 ||
+ if (!selfSignupTypes.includes(accountType) ||
     !validEmail(email) || typeof password!=="string" || password.length<12 || password.length>128 ||
     password!==confirmation) redirect("/register?error=invalid");
  if (!configured()) redirect("/register?error=configuration");
@@ -57,7 +56,7 @@ export async function register(formData: FormData) {
  const {data,error}=await db.auth.signUp({
    email,password,
    options:{
-     data:{display_name:displayName,requested_portal_role:accountType},
+     data:{display_name:accountType==="buyer"?"Buyer":"Applicant",requested_portal_role:accountType},
      ...(origin ? {emailRedirectTo:origin+"/auth/confirm?next=/portal"} : {})
    }
  });

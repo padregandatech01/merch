@@ -16,5 +16,6 @@ return <AuthCard><h1>Sign in</h1><p>Access your shop, supplier workspace, or sto
  <label htmlFor="me-pass">Password</label><PasswordField/><Link className="mt-3 inline-block text-sm font-semibold underline underline-offset-4" href="/forgot-password">Forgot password?</Link>
       <SubmitButton className="me-submit" pendingLabel="Signing in…">Sign in</SubmitButton></form>
  <p><Link className="portal-inline-link" href="/register">Create buyer account</Link></p>
+ <p><Link href="/shop">Browse without signing in</Link></p>
  </AuthCard>;
 }

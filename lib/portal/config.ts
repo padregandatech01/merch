@@ -1,7 +1,7 @@
 export const departmentId = "merch";
 export const departmentName = "Merchandise";
 export const customerType = "buyer";
-export const selfSignupTypes: readonly string[] = ["buyer"];
+export const selfSignupTypes: readonly string[] = ["buyer", "wholesaler", "manufacturer"];
 export const invitationTypes: readonly string[] = ["wholesaler","manufacturer"];
 const supplierWorkPanels = new Map([
   ["wholesaler", "Wholesale"],
