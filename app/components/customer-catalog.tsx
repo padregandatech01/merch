@@ -39,6 +39,7 @@ export default async function CustomerCatalog({ id, displayName, query, page, ba
       <Link href={catalogHref} aria-current={!bagView ? "page" : undefined}>Shop</Link>
       <Link href={"/portal/bag?"+new URLSearchParams({q:search,page:String(current)})} aria-current={bagView ? "page" : undefined}>Bag</Link>
       <Link href="/portal/orders">Orders</Link>
+    <Link href="/portal/supplier">Supplier workspace</Link>
     </nav>
     <section className="sr-card" aria-label={bagView ? "Bag contents" : "Products"}>
       {!bagView && <><h2 id="browse">{catalogConfig.label}</h2>

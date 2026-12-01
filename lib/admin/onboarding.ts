@@ -53,5 +53,7 @@ export async function loadApplication(id:string){
  if(error||!data)notFound();
  const {data:account}=await db.from("portal_accounts")
   .select("display_name,account_type,status").eq("user_id",data.user_id).maybeSingle();
- return {application:data as PartnerRequest,account};
+ const {data:relationship}=await db.from("supplier_relationships")
+  .select("supplier_type").eq("user_id",data.user_id).maybeSingle();
+ return {application:data as PartnerRequest,account:account && relationship ? {...account,account_type:relationship.supplier_type} : account};
 }

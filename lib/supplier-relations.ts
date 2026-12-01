@@ -26,13 +26,13 @@ export async function requireSupplierIdentity(){
   .select("user_id,account_type,display_name,status").eq("user_id",user.id).maybeSingle();
  if(aError||!account)redirect("/login?error=unauthorized");
  if(account.status!=="active")redirect("/login?error=suspended");
- if(!isSupplier(account.account_type))redirect("/portal");
  const {data:relationship,error:rError}=await db.from("supplier_relationships")
   .select("id,user_id,supplier_type,invited_email,status,requested_email,created_at,updated_at,accepted_at,last_message_at,last_sender_kind,admin_read_at,supplier_read_at")
   .eq("user_id",user.id).maybeSingle();
  if(rError)redirect("/login?error=configuration");
- if(!relationship&&!invitationTypes.includes(account.account_type))redirect("/portal");
- return {db,user,account,relationship:relationship as Relationship|null};
+ const type=isSupplier(account.account_type)?account.account_type:relationship?.status==="completed"?relationship.supplier_type:"";
+ if(!isSupplier(type) || (!relationship&&!invitationTypes.includes(type)))redirect("/portal");
+ return {db,user,account:{...account,account_type:type},relationship:relationship as Relationship|null};
 }
 export async function getMessages(db:Awaited<ReturnType<typeof createClient>>,id:string,rawPage?:string){
  const n=Number(rawPage??"1"),page=Number.isSafeInteger(n)&&n>=1&&n<=100000?n:1;

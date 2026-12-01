@@ -2,7 +2,7 @@ import {redirect} from "next/navigation";
 import SupplierPanelHeader from "@/app/components/supplier-panel-header";
 import SubmitButton from "@/app/admin/components/submit-button";
 import {submitSupplierApplication} from "@/app/actions/onboarding";
-import {requirePortal} from "@/lib/auth/authorization";
+import {requireSupplierPortal} from "@/lib/auth/authorization";
 import {departmentId,isSupplier} from "@/lib/portal/config";
 import {readSupplierConversation} from "@/lib/portal/supplier-panel";
 import {applicationStep} from "@/lib/portal/supplier-panel-state";
@@ -14,7 +14,7 @@ const errors:Record<string,string>={
  locked:"The application can no longer be edited at its current review stage.",
 };
 export default async function SupplierApplicationPage({searchParams}:{searchParams:Promise<{error?:string;notice?:string}>}){
- const identity=await requirePortal();
+ const identity=await requireSupplierPortal();
  const {user,account,db}=identity;
  const kind=account.account_type;
  if(!isSupplier(kind))redirect("/portal");

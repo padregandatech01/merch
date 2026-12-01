@@ -1,10 +1,10 @@
 "use server";
 import {redirect} from "next/navigation";
-import {requirePortal} from "@/lib/auth/authorization";
+import {requireSupplierPortal} from "@/lib/auth/authorization";
 import {isSupplier} from "@/lib/portal/config";
 const str=(form:FormData,key:string)=>String(form.get(key)??"").trim();
 export async function submitSupplierApplication(form:FormData) {
- const {user,account,db}=await requirePortal();
+ const {user,account,db}=await requireSupplierPortal();
  if(!isSupplier(account.account_type)) redirect("/portal?error=unauthorized");
  const legalName=str(form,"legal_name");
  const contactEmail=str(form,"contact_email").toLowerCase();
