@@ -1,4 +1,2 @@
-import PhysicalOrders, {type OrderQuery} from "@/app/components/physical-orders";
-export default async function Page({searchParams}:{searchParams:Promise<OrderQuery>}) {
- return <PhysicalOrders admin={false} query={await searchParams}/>;
-}
+// UI reset branch: original implementation is preserved in previous-page.tsx.
+export default function BlankPage() { return null; }

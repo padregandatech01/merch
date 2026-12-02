@@ -1,18 +1,2 @@
-import { requireAdmin } from "@/lib/auth/authorization";
-import { createClient } from "@/lib/supabase/server";
-import Explorer from "./explorer";
-import { type Snapshot } from "@/lib/admin/stock-matrix";
-import {readSelection,type Query} from "@/lib/admin/inventory-selection";
-
-export default async function InventoryPage({searchParams}: {searchParams: Promise<Query>}) {
-  await requireAdmin();
-  const selection=readSelection(await searchParams);
-  const db = await createClient();
-  const result = await db.rpc("merch_inventory_snapshot",{
-    p_day:selection.day || null,p_sku:selection.sku || null,p_warehouse:selection.warehouse || null,
-  });
-  if (result.error || !result.data) throw new Error("Warehouse inventory could not be loaded.");
-  return <main className="store-accounts"><header className="store-heading"><div><h1>Warehouse inventory</h1></div></header>
-    <Explorer selection={selection} data={result.data as Snapshot}/>
-  </main>;
-}
+// UI reset branch: original implementation is preserved in previous-page.tsx.
+export default function BlankPage() { return null; }
