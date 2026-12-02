@@ -20,7 +20,7 @@ export default async function FinanceRelease({searchParams}:{searchParams:Promis
   const {data,error}=await db.rpc("finance_release_review",{p_month:month+"-01"});
   const packet=data?.packet,latest=data?.latest;
   const notice=typeof q.result==="string"?feedback[q.result]:"";
-  return <main className="store-accounts"><Link href="/admin/reports">All reports</Link><h1>Monthly finance release</h1>
+  return <main className="store-accounts"><Link href="/admin/reports">All reports</Link><h1>Monthly finance release</h1><p><Link href="/admin/finance-release/days">Reconcile daily sales</Link></p>
     {notice && <p role="status">{notice}</p>}
     {error ? <p role="alert">{error.code==="42501"?"An active finance release mandate is required.":"Release information is temporarily unavailable."}</p>:<>
       <form method="get"><label>Manila reporting month <input type="month" name="month" defaultValue={month} max={last.toISOString().slice(0,7)} required/></label> <button>Review month</button></form>
