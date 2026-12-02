@@ -19,7 +19,7 @@ function reply(path: string) {
 
 export function GET(request: NextRequest) {
   const params = request.nextUrl.searchParams;
-  if (!params.has("code")) return reply(params.has("error_code") ? invalidLink : "/login");
+  if (!params.has("code")) return reply(params.has("error_code") ? invalidLink : "/shop");
   if (!isRecoveryConfigured()) return reply("/forgot-password?error=unavailable");
 
   const nonce = randomBytes(18).toString("base64");
