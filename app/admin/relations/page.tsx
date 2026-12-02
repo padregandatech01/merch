@@ -10,7 +10,7 @@ export default async function SupplierRelations({searchParams}:{searchParams:Pro
   <div className="sr-top"><div><span className="sr-kicker">{departmentName} / Invitations and messages</span>
    <h1>Supplier Invitations &amp; Messages</h1>
    <p>Invite suppliers by email, track their response, and open private conversations. Review submitted forms under Supplier Applications.</p></div>
-   <Link href="/admin/onboarding/invite">Invite a supplier</Link>
+   <div className="sr-actions"><Link href="/admin/onboarding/invite">Invite a supplier</Link><Link href="/admin/project-briefs">Project briefs</Link><Link href="/admin/products">Product releases</Link></div>
   </div>
   {d.error&&<p className="sr-alert" role="alert">{d.error}</p>}
   {p.error&&<p className="sr-alert" role="alert">Unable to load this request.</p>}

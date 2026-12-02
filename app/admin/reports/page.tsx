@@ -1,6 +1,7 @@
 import Link from "next/link";
 import {requireAdmin} from "@/lib/auth/authorization";
 const reports = [
+  ["/admin/finance-release","Finance release","Review a monthly merchandise sales packet for HQ."],
   ["/admin/reports/commercial?subject=buyers","Highest-spending buyers","Compare delivered item sales after approved credits."],
   ["/admin/reports/commercial?subject=profit","Daily gross profit","Review net item sales and matched costs for a Manila day."],
   ["/admin/inventory","Closing stock","Available, reserved and quarantined stock by product and warehouse."],
