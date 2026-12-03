@@ -1,0 +1,4 @@
+import test from "node:test";import assert from "node:assert/strict";import {sourceRows,sourceStatus} from "../lib/reporting/source-release-status.ts";
+const valid={dataset:"a",period:"2026-11-01",coverage:"released",revision:2,through_time:"2026-12-01T01:00:00Z"};
+test("only verified metadata gives approved status",()=>{assert.equal(sourceStatus(valid),"Approved for transfer");assert.equal(sourceStatus({...valid,coverage:"withheld"}),"Approved · figures withheld");assert.equal(sourceStatus({...valid,coverage:"no_data"}),"Approved · verified empty");assert.equal(sourceStatus({...valid,revision:null,coverage:null}),"No verified source approval");});
+test("reject malformed and duplicated source records",()=>{assert.equal(sourceRows([valid,valid],["a","b"]),null);assert.equal(sourceRows([{...valid,revision:0}],["a"]),null);assert.equal(sourceRows(null,["a"]),null);assert.equal(sourceRows([valid],["a"]).length,1);});

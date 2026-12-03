@@ -1,0 +1,2 @@
+# Integrated architecture — Merchandise
+Read https://github.com/hilocarloarmenion03/admin/blob/second/loxada/architecture/README.md before changes. /admin/reporting checks exact local approved packets for the last closed inventory day and sales month. Only dataset/period/coverage/revision/cutoff, not facts or identities, are returned. Source approval does not mean HQ receipt/publication. Existing finance and Steward workflows preserved. Reconciliation UI, case submission and receiving receipts, customer/supplier workflows and authenticated acceptance remain outstanding.
