@@ -5,3 +5,5 @@ Current invited offer must retain active brief approval and invitation. An alrea
 
 ## Small-team payment control
 Requester and independent reviewer can alternate on each routine case. Reviewer records separate rights, finance and routine checks. Owner cases require a distinct separately verified Owner decision. Existing budget, scope and evidence gates remain. Payment executor records actual external transfer reference, amount and time; different delegated verifier matches independent bank/provider evidence and cannot also have accepted the delivery. Requester may reconcile if not executor or acceptor. No actual transfer initiated or automatic provider verification claimed. No new accounts or delegations created. Existing payments retained.
+
+Central Owner path supersedes local Owner review: see [central Owner finance](central-owner-finance.md). Routine two-person approvals unchanged.
