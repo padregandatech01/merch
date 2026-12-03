@@ -1,0 +1,1 @@
+import Commercial from "@/app/components/commercial-workspace";export default async function Page({searchParams}:{searchParams:Promise<{result?:string}>}){return <Commercial staff={false} result={(await searchParams).result}/>;}
