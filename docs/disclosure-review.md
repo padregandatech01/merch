@@ -1,0 +1,2 @@
+# Delegated findings disclosure
+Explicit named findings delegation in disclosure_review.delegation required; no authority automatically assigned. Independent reviewer approves exact receipt digest or withdraws exact recorded approval; actual actions audited. Findings transfer remains tied to existing signed exchange. No financial authority. Renewal and positive real case testing remain outstanding.
