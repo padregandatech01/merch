@@ -1,2 +1,6 @@
 # Receiving investigations
 Anime -> Merchandise. Trusted operator relays the exact HQ export packet via department_cases.import_investigation(packet); no browser or anonymous import privileges. The department admin acknowledges a received current revision and records one feasibility result, using actual findings. No procurement/commitment authority. Export actual receipt/result via department_cases.export_receipt(hq_case), relay to the private HQ import procedure. Manual authenticated operator relay remains required; no automatic delivery or implied HQ receipt. Corrections require separately reviewed case.
+
+
+## Signed downstream exchange
+HQ signs exact independently approved decision packets; no public direct write. A fresh lease of at most five minutes is required to acknowledge or record findings. Pause or expiry blocks actions and hides the decision reason; history remains. Trusted independent Steward reviews findings and calls department_cases.approve_findings(case_id, reviewer_ref, review_ref, expiry), only exact reviewed result is exported. Acknowledgments are transmitted without free-text. HQ confirms result receipt by digest. No automatic approval, spending, or customer identity transfer. Findings withdrawal/expiry prevents future disclosure, prior HQ audit history retained under access controls. Multi-revision correction remains separate.
