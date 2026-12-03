@@ -61,9 +61,9 @@ begin
  return jsonb_build_object('request_id',q.id,'contract_ref',c.contract_ref,'title',(select v.title from supply_work.revisions v where v.item_id=q.item_id and v.revision=q.revision),'quantity',q.quantity,'amount',q.amount,'accepted_units',units,'paid_amount',total,'performance_digest',owner_finance.digest(rows_data));
 end $$;
 create function commercial_work.short_close_packet(p_id uuid) returns jsonb language sql stable security invoker set search_path='' set timezone='UTC' as $$
-select p.snapshot||jsonb_build_object('id',p.id,'reason',p.reason,'disposition_ref',p.disposition_ref,'supplier_consent_ref',c.evidence_ref,'review_ref',r.evidence_ref,'requester',owner_finance.email_digest(u.email),'reviewer',owner_finance.email_digest(v.email))
+select p.snapshot||jsonb_build_object('id',p.id,'reason',p.reason,'disposition_ref',p.disposition_ref,'supplier_consent_ref',c.evidence_ref,'review_ref',r.evidence_ref,'requester',owner_finance.email_digest(u.email),'reviewer',owner_finance.email_digest(v.email),'supplier',(select owner_finance.email_digest(a.email) from auth.users a where a.id=c.supplier))
 from commercial_work.short_close_proposal p join commercial_work.short_close_consent c on c.proposal_id=p.id and c.agreed join commercial_work.short_close_review r on r.proposal_id=p.id join auth.users u on u.id=p.requester join auth.users v on v.id=r.reviewer join supply_work.items i on i.id=(select q.item_id from commercial_work.request q where q.id=p.request_id)
-where p.id=p_id and p.snapshot= commercial_work.short_close_snapshot(p.request_id) and c.supplier=i.owner_id and supply_work.active_role(c.supplier)=i.supplier_role and exists(select 1 from auth.users a where a.id=c.supplier and a.email_confirmed_at is not null) and exists(select 1 from public.staff_roles s where s.user_id=p.requester and s.role='dept_admin') and u.email_confirmed_at is not null and v.email_confirmed_at is not null and u.email is not null and v.email is not null and commercial_work.allowed(r.reviewer,'rights') and commercial_work.allowed(r.reviewer,'finance') and not exists(select 1 from commercial_work.short_close_resolution z where z.proposal_id=p.id)
+where p.id=p_id and p.snapshot= commercial_work.short_close_snapshot(p.request_id) and c.supplier=i.owner_id and supply_work.active_role(c.supplier)=i.supplier_role and exists(select 1 from auth.users a where a.id=c.supplier and a.email_confirmed_at is not null and a.email is not null) and exists(select 1 from public.staff_roles s where s.user_id=p.requester and s.role='dept_admin') and u.email_confirmed_at is not null and v.email_confirmed_at is not null and u.email is not null and v.email is not null and commercial_work.allowed(r.reviewer,'rights') and commercial_work.allowed(r.reviewer,'finance') and not exists(select 1 from commercial_work.short_close_resolution z where z.proposal_id=p.id)
 $$;
 create function public.commercial_propose_short_close(p_id uuid,p_request uuid,p_reason text,p_disposition text) returns uuid language plpgsql security definer set search_path='' as $$
 declare actor_id uuid;q commercial_work.request;body jsonb;begin
@@ -89,7 +89,7 @@ declare actor_id uuid;p commercial_work.short_close_proposal;q commercial_work.r
  select * into strict c from commercial_work.short_close_consent where proposal_id=p.id;
  if actor_id in (p.requester,c.supplier) then raise insufficient_privilege;end if;
  if not c.agreed or p.snapshot is distinct from commercial_work.short_close_snapshot(q.id) or exists(select 1 from commercial_work.short_close_resolution z where z.proposal_id=p.id) or length(btrim(coalesce(p_reference,''))) not between 1 and 300 then raise exception 'Current consent and independent review required';end if;
- body:=p.snapshot||jsonb_build_object('id',p.id,'reason',p.reason,'disposition_ref',p.disposition_ref,'supplier_consent_ref',c.evidence_ref,'review_ref',btrim(p_reference),'requester',(select owner_finance.email_digest(email) from auth.users where id=p.requester),'reviewer',(select owner_finance.email_digest(email) from auth.users where id=actor_id));
+ body:=p.snapshot||jsonb_build_object('id',p.id,'reason',p.reason,'disposition_ref',p.disposition_ref,'supplier_consent_ref',c.evidence_ref,'review_ref',btrim(p_reference),'requester',(select owner_finance.email_digest(email) from auth.users where id=p.requester),'reviewer',(select owner_finance.email_digest(email) from auth.users where id=actor_id),'supplier',(select owner_finance.email_digest(email) from auth.users where id=c.supplier));
  insert into commercial_work.short_close_review(proposal_id,reviewer,evidence_ref,packet,digest) values(p.id,actor_id,btrim(p_reference),body,owner_finance.digest(body));
  if commercial_work.short_close_packet(p.id) is distinct from body then raise exception 'Current parties and evidence required';end if;
 end $$;
@@ -110,7 +110,7 @@ begin
  perform 1 from commercial_work.request where id=proposal.request_id for update;
  select * into review_row from commercial_work.short_close_review where proposal_id=target;
  body:=commercial_work.short_close_packet(target);
- if review_row.proposal_id is not null and body is not null and review_row.packet=body and review_row.digest=p->>'submission_digest' and review_row.digest=owner_finance.digest(body) and p->>'owner_email_digest'<>body->>'requester' and p->>'owner_email_digest'<>body->>'reviewer' and not exists(select 1 from owner_finance.short_close_decision where proposal_id=target) then result_name:='applied';end if;
+ if review_row.proposal_id is not null and body is not null and review_row.packet=body and review_row.digest=p->>'submission_digest' and review_row.digest=owner_finance.digest(body) and p->>'owner_email_digest'<>body->>'requester' and p->>'owner_email_digest'<>body->>'reviewer' and p->>'owner_email_digest'<>body->>'supplier' and not exists(select 1 from owner_finance.short_close_decision where proposal_id=target) then result_name:='applied';end if;
  end if;end if;
  insert into owner_finance.receipt(id,command_digest,kind,result) values(k,fp,'short_close',result_name) returning * into prior;
  if result_name='applied' then insert into owner_finance.short_close_decision(proposal_id,command_id,owner_id,approved,digest,decision_ref,valid_until) values(target,k,own,approved_flag,review_row.digest,btrim(p->>'decision_ref'),until_at);end if;
@@ -120,7 +120,7 @@ create function public.commercial_resolve_short_close(p_id uuid,p_outcome text,p
 declare actor_id uuid;p commercial_work.short_close_proposal;q commercial_work.request;d owner_finance.short_close_decision;body jsonb;begin
  actor_id:=commercial_work.admin();if not commercial_work.allowed(actor_id,'rights') or not commercial_work.allowed(actor_id,'finance') then raise insufficient_privilege;end if;
  select * into strict p from commercial_work.short_close_proposal where id=p_id;select * into strict q from commercial_work.request where id=p.request_id for update;
- if actor_id=p.requester then raise insufficient_privilege;end if;
+ if actor_id=p.requester or exists(select 1 from commercial_work.short_close_consent c where c.proposal_id=p.id and c.supplier=actor_id) then raise insufficient_privilege;end if;
  select * into d from owner_finance.short_close_decision where proposal_id=p.id;
  if p_outcome is null or p_outcome not in ('closed','abandoned') or exists(select 1 from commercial_work.short_close_resolution where proposal_id=p.id) or length(btrim(coalesce(p_reference,''))) not between 1 and 300 then raise exception 'Current independent resolution required';end if;
  if p_outcome='closed' then
