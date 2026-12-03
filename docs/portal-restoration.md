@@ -1,0 +1,2 @@
+# Portal restoration
+Restore buyer shop, bag, checkout, orders, supplier application, invitation, messages and supply submissions against existing backend. Direct supplier work requires verified qualification. Unsupported activity tab removed. Existing stock and payment controls preserved; payment readiness and authenticated transaction acceptance remain to be verified. No fabricated inventory or orders.

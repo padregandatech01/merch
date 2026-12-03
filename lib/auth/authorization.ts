@@ -50,7 +50,13 @@ export async function redirectSignedIn() {
 
 export async function requireSupplierPortal(checkApproval = false) {
  const identity = await requirePortal();
- if (isSupplier(identity.account.account_type)) return identity;
+ if (isSupplier(identity.account.account_type)) {
+  if (checkApproval) {
+   const {data,error}=await identity.db.from("supplier_applications").select("status").eq("user_id",identity.user.id).maybeSingle();
+   if(error || data?.status!=="verified") redirect("/portal/application");
+  }
+  return identity;
+ }
  const { db, user, account } = identity;
  const { data: relationship, error } = await db.from("supplier_relationships")
   .select("supplier_type,status").eq("user_id",user.id).maybeSingle();
