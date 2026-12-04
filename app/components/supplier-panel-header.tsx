@@ -41,6 +41,7 @@ export default function SupplierPanelHeader({
         <Link href="/portal/supply" aria-current={current === "supply" ? "page" : undefined}>{workPanel}</Link>
       ) : null}
       <Link href="/portal/contracts">Contracts</Link>
+      <Link href="/portal/settlements">Settlements</Link>
       <Link href="/portal/application" aria-current={inAccount ? "location" : undefined}>Supplier account</Link>
     </nav>
     {inAccount && canMessage ? (
