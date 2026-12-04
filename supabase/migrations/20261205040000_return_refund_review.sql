@@ -1,7 +1,7 @@
 -- Slice 10G: item-only inspected change-of-mind return refund, single-line paid order.
 create table merch_orders.return_refund_proposal(
  id uuid primary key default gen_random_uuid(), request_id uuid not null unique references merch_orders.requests(id),
- order_id uuid not null references merch_orders.orders(id), inspection_ref text not null unique references merch_orders.fulfillments(event_ref),
+ order_id uuid not null unique references merch_orders.orders(id), inspection_ref text not null unique references merch_orders.fulfillments(event_ref),
  snapshot jsonb not null, proposer uuid not null references auth.users(id),
  evidence_ref text not null check(length(btrim(evidence_ref)) between 1 and 200), created_at timestamptz not null default clock_timestamp()
 );
