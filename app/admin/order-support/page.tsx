@@ -1,0 +1,45 @@
+import Link from "next/link";
+import {redirect} from "next/navigation";
+import {requireAdmin} from "@/lib/auth/authorization";
+import {createClient} from "@/lib/supabase/server";
+import SubmitButton from "@/app/components/feedback/submit-button";
+import "@/app/components/commercial.css";
+import "@/app/components/settlement.css";
+
+const route="/admin/order-support";
+const views={open:"Open requests",history:"Resolved requests",payments:"Payment cases"} as const;
+type View=keyof typeof views;
+type Candidate={cancellation_ref:string;refund_ref:string;refund_amount:number};
+type Case={id:string;order_id:string;line_id:string;title:string;sku:string;kind:string;units:number;reason:string;status:string;at:string;decision_at:string|null;review_ref:string|null;linked_cancellation:string|null;linked_refund:string|null;candidate:Candidate|null};
+type Payment={order_id:string;kind:"payment";status:string;at:string;currency:string;amount:string;refunded:string;remaining:string|null;payment_ref:string;event_ref:string};
+type Workspace={summary:Record<View,number>;rows:(Case|Payment)[]};
+const names:Record<string,string>={cancel:"Cancellation",return:"Return",delivery_issue:"Delivery issue",change_of_mind:"Change of mind",wrong_item:"Wrong item",damaged:"Damaged",defective:"Defective",missing:"Missing",refund_due:"Refund due",overcharge_refund_due:"Duplicate charge",needs_reconciliation:"Needs reconciliation",open:"Open",resolved:"Resolved",declined:"Declined"};
+const label=(x:string)=>names[x]??x.replaceAll("_"," ");
+const money=(x:string|number)=>{const s=String(x);if(!/^\d+$/.test(s))return "—";const n=BigInt(s);return "₱"+(n/BigInt(100)).toLocaleString("en-PH")+"."+String(n%BigInt(100)).padStart(2,"0");};
+const date=(x:string)=>new Intl.DateTimeFormat("en-PH",{dateStyle:"medium",timeStyle:"short",timeZone:"Asia/Manila"}).format(new Date(x))+" PHT";
+async function resolve(form:FormData){"use server";
+ await requireAdmin();const s=(k:string)=>String(form.get(k)??"").trim();const id=s("id"),cancel=s("cancel"),refund=s("refund"),evidence=s("evidence");
+ if(!/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(id)||!cancel||!refund||!evidence||evidence.length>200||form.get("confirmed")!=="yes")redirect(route+"?result=error");
+ const db=await createClient();const {error}=await db.rpc("merch_resolve_matched_cancellation",{p_request:id,p_cancel:cancel,p_refund:refund,p_evidence:evidence});
+ redirect(route+"?view="+(error?"open&result=error":"history&result=saved"));
+}
+export default async function Page({searchParams}:{searchParams:Promise<{view?:string;page?:string;result?:string}>}){
+ await requireAdmin();const q=await searchParams;
+ const view:View=typeof q.view==="string"&&Object.hasOwn(views,q.view)?q.view as View:"open";
+ const page=typeof q.page==="string"&&/^\d{1,6}$/.test(q.page)?Math.max(1,Math.min(100000,Number(q.page))):1;
+ const href=(v:View,p=1)=>route+"?"+new URLSearchParams({view:v,page:String(p)});
+ const db=await createClient();const {data,error}=await db.rpc("merch_support_workspace",{p_view:view,p_page:page});
+ const w:Workspace|null=!error&&data?.summary&&Array.isArray(data.rows)?data:null;
+ return <main className="commercial settlement"><nav><Link href="/admin/orders">Orders</Link> / Support</nav><header><h1>Order support</h1><p>Customer requests and payment exceptions.</p></header>
+ {q.result&&<p role={q.result==="saved"?"status":"alert"}>{q.result==="saved"?"Cancellation resolved.":"Could not resolve this request. Check current evidence and authority."}</p>}
+ {!w?<p role="alert">Support records unavailable.</p>:<>
+ <nav className="settlement-filters" aria-label="Support views">{(Object.keys(views) as View[]).map(v=><Link key={v} href={href(v)} aria-current={v===view?"page":undefined}>{views[v]} · {w.summary[v]}</Link>)}</nav>
+ <section><h2>{views[view]}</h2>{!w.rows.length?<p role="status">No records in this view.</p>:w.rows.slice(0,25).map(r=>"event_ref" in r?<article key={r.event_ref}><header><div><h3>{label(r.status)}</h3><p>{date(r.at)}</p></div><strong>{r.currency==="PHP"?money(r.amount):r.currency+" "+r.amount+" minor units"}</strong></header>
+ <p>Refund recorded: {r.currency==="PHP"?money(r.refunded):"See payment evidence"} · {r.remaining!==null?"Remaining refund: "+money(r.remaining):"Amount requires reconciliation"}</p><details><summary>Payment evidence</summary><p>{r.payment_ref}</p><p>{r.event_ref}</p></details><Link href={"/admin/orders?id="+r.order_id}>Open order</Link></article>:<article key={r.id}><header><div><h3>{r.title}</h3><small>{r.sku} · {label(r.kind)} · {r.units} units</small></div><strong>{label(r.status)}</strong></header><p>{label(r.reason)} · {date(r.at)}</p><Link href={"/admin/orders?id="+r.order_id}>Open order and fulfillment</Link>
+ {r.decision_at&&<details><summary>Resolution evidence</summary><p>{date(r.decision_at)} · {r.review_ref}</p>{r.linked_cancellation&&<p>Cancellation: {r.linked_cancellation}</p>}{r.linked_refund&&<p>Refund: {r.linked_refund}</p>}</details>}
+ {r.candidate&&r.status==="open"&&<details><summary>Review matched cancellation and refund</summary><form action={resolve}><input type="hidden" name="id" value={r.id}/><input type="hidden" name="cancel" value={r.candidate.cancellation_ref}/><input type="hidden" name="refund" value={r.candidate.refund_ref}/><dl className="settlement-details"><dt>Cancellation</dt><dd>{r.candidate.cancellation_ref}</dd><dt>Confirmed refund</dt><dd>{r.candidate.refund_ref}</dd><dt>Refund amount</dt><dd>{money(r.candidate.refund_amount)}</dd></dl><label>Review evidence reference<input name="evidence" maxLength={200} required/></label><label className="commercial-check"><input type="checkbox" name="confirmed" value="yes" required/>I checked the recorded cancellation and confirmed refund against this request.</label><SubmitButton pendingLabel="Recording…">Resolve request</SubmitButton></form></details>}
+ </article>)}
+ {(page>1||w.rows.length>25)&&<nav className="settlement-filters" aria-label="Support pages">{page>1&&<Link href={href(view,page-1)}>Previous</Link>}<span>Page {page}</span>{w.rows.length>25&&page<100000&&<Link href={href(view,page+1)}>Next</Link>}</nav>}
+ </section></>}
+ </main>;
+}
