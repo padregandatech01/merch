@@ -27,7 +27,7 @@ export default async function PhysicalOrders({admin,query}:{admin:boolean;query:
  const cases: {outcome:string;at:string;amount:number;currency:string;refunded:number}[]=paymentCases?.data ?? [];
  return <main className={admin?"store-accounts":"sr-shell sp-panel"} data-dept="merch">
   {id?<Link className="sr-link" href={path}>Back to orders</Link>:!admin && <nav className="sp-nav" aria-label="Buyer navigation"><Link href="/portal">Shop</Link><Link href="/portal/bag">Bag</Link><Link href={path} aria-current="page">Orders</Link></nav>}
-  <header className="store-heading"><h1>{id?"Order details":"Orders"}</h1></header>
+  <header className="store-heading"><h1>{id?"Order details":"Orders"}</h1>{admin&&<Link href="/admin/order-support">Order support</Link>}</header>
   {error ? <p role="alert">Orders could not be loaded.</p> : !id ? <section className="sr-card">
    {orders.length===0 ? <p>{page===1?"No orders yet.":"No more orders."}</p>:<ul className="sr-list">{orders.slice(0,24).map(o=><li key={o.id} className="sr-list-item"><Link href={path+"?id="+o.id}>Order {o.id.slice(0,8)} · {time(o.created)}</Link><span>{labels[o.state]} · {peso(o.amount)}</span></li>)}</ul>}
    <nav className="sr-pages" aria-label="Order pages">{page>1&&<Link href={path+"?page="+(page-1)}>Previous</Link>}{orders.length>24 && <Link href={path+"?page="+(page+1)}>Next</Link>}</nav>
