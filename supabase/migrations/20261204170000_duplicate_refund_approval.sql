@@ -68,7 +68,7 @@ begin
  'status',case when refunded then 'confirmed' when v.approved=false then 'declined' when d.id is not null and amount_value is null then 'changed' when v.approved then 'approved' when d.id is not null then 'pending' when amount_value is not null then 'eligible' else 'not_eligible' end,
  'can_propose',d.id is null and amount_value is not null and commercial_work.allowed(actor,'payment'),
  'can_review',d.id is not null and v.proposal_id is null and d.proposer<>actor and commercial_work.allowed(actor,'finance'),
- 'can_approve',amount_value=d.amount and commercial_work.allowed(d.proposer,'payment'),
+ 'can_approve',coalesce(amount_value=d.amount and commercial_work.allowed(d.proposer,'payment'),false),
  'proposal_evidence',d.evidence_ref,'review_evidence',v.evidence_ref,'reviewed_at',v.reviewed_at,
  'decision_ref',case when v.approved then 'routine-refund:'||d.id::text end);
 end $$;
@@ -82,6 +82,7 @@ CREATE OR REPLACE FUNCTION public.merch_confirm_refund(p_ref text, p_order uuid,
 AS $function$
 declare pay merch_orders.payment_events; prior merch_orders.cash_refunds; refunded bigint; line merch_orders.order_lines;
 begin
+ perform 1 from merch_orders.orders where id=p_order for update;
  select * into strict pay from merch_orders.payment_events where order_id=p_order and payment_ref=p_payment for update;
  select * into prior from merch_orders.cash_refunds where provider_ref=p_provider_ref or event_ref=p_ref;
  if found then
@@ -106,4 +107,37 @@ begin
   or length(btrim(p_decision)) not between 1 and 200 then raise exception 'Refund exceeds confirmed payment or lacks authority';end if;
  insert into merch_orders.cash_refunds values(p_ref,p_order,p_payment,p_line,p_units,p_amount,p_at,p_decision,p_provider_ref);
  return 'recorded';
+end $function$;
+
+CREATE OR REPLACE FUNCTION public.merch_support_workspace(p_view text DEFAULT 'open'::text, p_page integer DEFAULT 1)
+ RETURNS jsonb
+ LANGUAGE plpgsql
+ STABLE SECURITY DEFINER
+ SET search_path TO ''
+AS $function$
+declare actor uuid:=commercial_work.admin(); result jsonb; may_review boolean:=commercial_work.allowed(actor,'payment');
+begin
+ if p_view is null or p_view not in ('open','history','payments') or p_page is null or p_page not between 1 and 100000 then raise exception 'Invalid support filters';end if;
+ with counts as (
+ select jsonb_build_object('open',(select count(*) from merch_orders.requests where state='open'),
+ 'history',(select count(*) from merch_orders.requests where state<>'open'),
+ 'payments',(select count(*) from merch_orders.payment_events where outcome<>'paid')) as summary
+ ), cases as (
+ select q.id::text as key,q.requested_at as occurred_at,
+ jsonb_build_object('id',q.id,'order_id',l.order_id,'line_id',l.id,'title',l.title,'sku',l.sku,'kind',q.kind,'units',q.units,'reason',q.reason,'status',q.state,'at',q.requested_at,
+ 'decision_at',d.effective_at,'review_ref',d.decision_ref,'linked_cancellation',z.cancellation_ref,'linked_refund',z.refund_ref,
+ 'candidate',case when may_review then (select to_jsonb(c) from merch_orders.cancel_resolution_candidate(q.id) c) end) as payload
+ from merch_orders.requests q join merch_orders.order_lines l on l.id=q.line_id
+ left join merch_orders.remedy_decisions d on d.request_id=q.id left join merch_orders.cancellation_resolution_link z on z.request_id=q.id
+ where (p_view='open' and q.state='open') or (p_view='history' and q.state<>'open')
+ union all
+ select p.provider||':'||p.event_ref,p.occurred_at,
+ jsonb_build_object('order_id',p.order_id,'kind','payment','status',p.outcome,'at',p.occurred_at,'currency',p.currency,'amount',p.amount::text,'refunded',coalesce(r.refunded,0)::text,
+ 'remaining',case when p.currency='PHP' and p.outcome in ('refund_due','overcharge_refund_due') then greatest(0,p.amount-coalesce(r.refunded,0))::text end,
+ 'payment_ref',p.payment_ref,'event_ref',p.event_ref,'routine',case when p.outcome='overcharge_refund_due' then public.merch_duplicate_refund_status(p.order_id,p.payment_ref) end)
+ from merch_orders.payment_events p left join lateral (select sum(x.refund_centavos) refunded from merch_orders.cash_refunds x where x.order_id=p.order_id and x.payment_ref=p.payment_ref) r on true
+ where p_view='payments' and p.outcome<>'paid'
+ ), page_rows as (select * from cases order by occurred_at desc,key limit 26 offset ((p_page-1)::bigint*25))
+ select jsonb_build_object('summary',counts.summary,'rows',(select coalesce(jsonb_agg(payload order by occurred_at desc,key),'[]'::jsonb) from page_rows)) into result from counts;
+ return result;
 end $function$;
