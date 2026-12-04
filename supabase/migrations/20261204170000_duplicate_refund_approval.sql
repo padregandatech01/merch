@@ -92,7 +92,7 @@ begin
  -- Routine duplicate-charge confirmation is bound to the independent decision.
  if pay.outcome='overcharge_refund_due' and (exists(select 1 from merch_orders.duplicate_refund_proposal d where d.order_id=p_order and d.payment_ref=p_payment)
  or merch_orders.routine_duplicate_amount(p_order,p_payment) is not null) then
-  if p_line is not null or p_units is not null or not exists(
+  if p_line is not null or p_units is not null or p_at is null or not isfinite(p_at) or length(btrim(coalesce(p_ref,''))) not between 1 and 200 or length(btrim(coalesce(p_provider_ref,''))) not between 1 and 200 or not exists(
     select 1 from merch_orders.duplicate_refund_proposal d join merch_orders.duplicate_refund_review v on v.proposal_id=d.id
     where d.order_id=p_order and d.payment_ref=p_payment and v.approved and p_decision='routine-refund:'||d.id::text
     and d.amount=p_amount and p_at>=v.reviewed_at and merch_orders.routine_duplicate_amount(p_order,p_payment)=d.amount
