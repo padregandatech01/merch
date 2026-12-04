@@ -1,4 +1,5 @@
-export type Month = { month: string; value: number | null };
+export type Month = { month: string; value: number | null; status?: string; revision?: number; through_time?: string };
+export const historyStatus:Record<string,string>={verified:"Verified",verified_empty:"Verified empty",not_approved:"Awaiting approval",withdrawn:"Approval withdrawn",expired:"Approval expired",scheduled:"Approval scheduled",source_changed:"Source changed",withheld:"Privacy withheld",invalid:"Invalid source",missing:"Source unavailable",duplicate:"Inconsistent history"};
 export function closedMonths(now = new Date(), count = 6) {
  const manila = new Date(now.getTime() + 8 * 3600000);
  return Array.from({length: count}, (_, i) => new Date(Date.UTC(manila.getUTCFullYear(), manila.getUTCMonth() - count + i, 1)).toISOString().slice(0,10));
@@ -23,8 +24,12 @@ export function coveredHistory(months:string[], rows:unknown):Month[]{
  return months.map(month=>{
   const matching=data.filter(r=>r&&typeof r==="object"&&r.month===month);
   const row=matching[0];
-  if(matching.length!==1||row.coverage!=="verified")return {month,value:null};
+  if(matching.length!==1)return {month,value:null,status:matching.length?"duplicate":"missing"};
+  const status=typeof row.status==="string"&&Object.hasOwn(historyStatus,row.status)?row.status:row.coverage==="withheld"?"withheld":"missing";
+  const meta={month,revision:Number.isSafeInteger(row.revision)&&row.revision>0?row.revision:undefined,through_time:typeof row.through_time==="string"&&Number.isFinite(Date.parse(row.through_time))?row.through_time:undefined};
+  if(row.coverage!=="verified")return {...meta,value:null,status:status==="verified"||status==="verified_empty"?"invalid":status};
   const n=typeof row.value==="number"?row.value:typeof row.value==="string"&&/^\d+$/.test(row.value)?Number(row.value):NaN;
-  return {month,value:valid(n)?n:null};
+  const consistent=(row.status===undefined||row.status==="verified"||row.status==="verified_empty"&&n===0)&&valid(n);
+  return {...meta,value:consistent?n:null,status:consistent?(n===0?"verified_empty":"verified"):"invalid"};
  });
 }
