@@ -10,7 +10,7 @@ type Review = {quote?:Quote;message?:string};
 export async function reviewDelivery(_previous: Review,form:FormData):Promise<Review> {
   const {db}=await requirePortal();
   if(!checkoutReady()) return {message:"Online checkout is unavailable."};
-  const {data,error}=await db.rpc("merch_review_checkout",{p_postal:form.get("postal"),p_recipient:form.get("recipient"),p_street:form.get("street"),p_revision:Number(form.get("revision"))});
+  const {data,error}=await db.rpc("merch_review_checkout_for_provider",{p_provider:selectedPaymentProvider(),p_postal:form.get("postal"),p_recipient:form.get("recipient"),p_street:form.get("street"),p_revision:Number(form.get("revision"))});
   if(error || !data) return {message:"We could not quote this bag and destination. Check the address and current items in your bag."};
   return {quote:data};
 }
