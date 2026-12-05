@@ -45,7 +45,7 @@ export async function requireSupplierPortal(checkApproval = false) {
  const { db, user, account } = identity;
  const { data: relationship, error } = await db.from("supplier_relationships")
   .select("supplier_type,status").eq("user_id",user.id).maybeSingle();
- if (error || relationship?.status !== "completed" || !isSupplier(relationship.supplier_type)) redirect("/portal/supplier");
+ if (error || relationship?.status !== "completed" || !isSupplier(relationship.supplier_type)) redirect("/portal");
  if (checkApproval) {
   const { data, error } = await db.from("supplier_applications").select("status").eq("user_id",user.id).maybeSingle();
   if (error || data?.status !== "verified") redirect("/portal/application");
