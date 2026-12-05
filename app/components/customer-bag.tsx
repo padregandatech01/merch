@@ -51,7 +51,7 @@ export default function CustomerBag({ user, items, cart, bagView }: {
     {!bagView && items.length ? <ul className="sr-list retail-products">{items.map(item => {
       const quantity = saved.find(line => line.id === item.id)?.quantity ?? 0;
       return <li className="sr-list-item" key={item.id}>
-        <div><strong>{item.title}</strong><small>{item.label}</small>{Number.isSafeInteger(item.price)&&<b className="retail-price">{peso.format(item.price!)}</b>}</div>
+        <div><strong>{item.title}</strong><small>{item.label}</small>{Number.isSafeInteger(item.price)&&<b className="retail-price">{peso.format(item.price!/100)}</b>}</div>
         <button disabled={!cart || pending || !Number.isSafeInteger(item.price) || quantity >= (item.available ?? 0)} onClick={() => change(item, quantity + 1)}>Add to bag<span className="sr-only"> {item.title}</span></button>
       </li>;
     })}</ul> : null}
