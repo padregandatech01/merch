@@ -1,58 +1,30 @@
 import Link from "next/link";
 import SupplierPanelHeader from "@/app/components/supplier-panel-header";
 import type {requirePortal} from "@/lib/auth/authorization";
-import {accountLabels,departmentId,supplierWorkPanelName} from "@/lib/portal/config";
+import {departmentId,supplierWorkPanelName} from "@/lib/portal/config";
 import {readSupplierConversation} from "@/lib/portal/supplier-panel";
 import {applicationStep,hasUnreadSupplierActivity} from "@/lib/portal/supplier-panel-state";
-
-type PortalIdentity=Awaited<ReturnType<typeof requirePortal>>;
+import "./supplier-workdesk.css";
+type Identity=Awaited<ReturnType<typeof requirePortal>>;
 const timeFormat=new Intl.DateTimeFormat("en-PH",{dateStyle:"medium",timeStyle:"short",timeZone:"Asia/Manila"});
-
-export default async function SupplierPanel({identity,description,submitted,failed}:{
- identity:PortalIdentity;description:string;submitted:boolean;failed:boolean;
-}){
+export default async function SupplierPanel({identity,description,submitted,failed}:{identity:Identity;description:string;submitted:boolean;failed:boolean}){
  const {account,user,db}=identity;
- const [application,conversation]=await Promise.all([
-  db.from("supplier_applications").select("status").eq("user_id",user.id).maybeSingle(),
-  readSupplierConversation(identity)
- ]);
- const step=applicationStep(application.data?.status??null,!!application.error);
- const relation=conversation.data;
- const unread=hasUnreadSupplierActivity(relation);
- return <main className="sr-shell sp-panel" data-dept={departmentId}>
-  <SupplierPanelHeader current="overview" displayName={account.display_name} accountType={account.account_type}
-   canMessage={!!relation} title="Supplier overview" description={description}/>
-  {submitted?<p className="sr-alert" role="status">Application submitted for review.</p>:null}
-  {failed?<p className="sr-alert" role="alert">The application could not be updated. Check its current status before trying again.</p>:null}
-  <div className="sp-grid">
-   {supplierWorkPanelName(account.account_type) && <section className="sr-card retail-work-card">
-    <h2>{supplierWorkPanelName(account.account_type)}</h2>
-    <p>Prepare supplies, edit drafts and follow submitted versions.</p>
-    <Link className="sr-link" href="/portal/supply">Manage supplies →</Link>
-   </section>}
-   <section className="sr-card" aria-labelledby="sp-next">
-    <h2 id="sp-next">Supplier application</h2>
-    <span className="sr-chip">{step.label}</span>
-    <p>{step.next}</p>
-    <Link className="sr-link" href="/portal/application">{step.action} →</Link>
-   </section>
-   <section className="sr-card" aria-labelledby="sp-messages">
-    <h2 id="sp-messages">Messages</h2>
-    {conversation.error?<p>Could not check your conversation. Reload this page to try again.</p>:relation?<>
-     {unread?<span className="sr-chip">Unread activity</span>:null}
-     <p>Open your private conversation with the department.</p>
-     {relation.last_message_at?<p className="sr-note">Last activity <time dateTime={relation.last_message_at}>{timeFormat.format(new Date(relation.last_message_at))}</time> PHT</p>:null}
-     <Link className="sr-link" href="/portal/messages">Open messages →</Link>
-    </>:<p>Your conversation opens when you submit your first supplier application.</p>}
-   </section>
-   <section className="sr-card" aria-labelledby="sp-account">
-    <h2 id="sp-account">Your account</h2>
-    <dl className="sr-facts">
-     <div><dt>Supplier type</dt><dd>{accountLabels[account.account_type]??"Supplier"}</dd></div>
-     <div><dt>Sign-in email</dt><dd>{user.email??"Unavailable"}</dd></div>
-    </dl>
-    <p className="sr-note">Your application contact email is listed separately on your application.</p>
-   </section>
-  </div>
- </main>;
+ const [application,conversation,summary]=await Promise.all([db.from("supplier_applications").select("status").eq("user_id",user.id).maybeSingle(),readSupplierConversation(identity),db.rpc("merch_supplier_overview")]);
+ const step=applicationStep(application.data?.status??null,!!application.error),relation=conversation.data,unread=hasUnreadSupplierActivity(relation);
+ const verified=!application.error&&application.data?.status==="verified";
+ const raw:Record<string,unknown>=!summary.error&&summary.data&&typeof summary.data==="object"&&!Array.isArray(summary.data)?summary.data:{};
+ const fmt=(key:string)=>typeof raw[key]==="number"&&Number.isSafeInteger(raw[key])&&(raw[key] as number)>=0?(raw[key] as number).toLocaleString("en-PH"):"—";
+ const workTitle=supplierWorkPanelName(account.account_type)??"Quotes & manufacturing";
+ const statusTime=typeof relation?.last_message_at==="string"&&Number.isFinite(Date.parse(relation.last_message_at))?timeFormat.format(new Date(relation.last_message_at)):null;
+ return <main className="sr-shell sp-panel supplier-desk merch" data-dept={departmentId}>
+ <SupplierPanelHeader current="overview" displayName={account.display_name} accountType={account.account_type} canMessage={!!relation} title="Supply partner workspace" description={description}/>
+ {submitted&&<p className="sr-alert" role="status">Application submitted for review.</p>}
+ {failed&&<p className="sr-alert" role="alert">Update failed. Check your application before trying again.</p>}
+ <div className="sw-status"><section><small>Supplier account</small><strong>{step.label}</strong>{!verified&&<p>{step.next}</p>}<Link href="/portal/application">{step.action} →</Link></section><section><small>Department conversation</small><strong>{conversation.error?"Unavailable":unread?"Unread activity":relation?"Up to date":"Not started"}</strong>{statusTime&&<p>Last activity {statusTime} PHT</p>}{relation?<Link href="/portal/messages">Open messages →</Link>:<p>{conversation.error?"Reload to check messages.":"Messages are available after a supplier relationship is established."}</p>}</section></div>
+ {summary.error&&<p role="alert" className="sr-alert">Work summary unavailable. Open an individual workspace to check your records.</p>}
+ <div className="sw-layout">
+ <section className="sw-work"><header><h2>{workTitle}</h2>{verified&&<Link href="/portal/supply">Open workspace →</Link>}</header><div className="sw-metrics"><div><strong>{fmt("drafts")}</strong><span>Drafts</span></div><div><strong>{fmt("submitted")}</strong><span>Submitted offers</span></div></div>{!verified&&<p>Check your application to manage submissions.</p>}</section>
+ <section className="sw-contracts"><header><h2>Supply contracts</h2><Link href="/portal/contracts">Open contracts →</Link></header><dl><div><dt>Recorded contracts</dt><dd>{fmt("contracts")}</dd></div><div><dt>Deliveries under review</dt><dd>{fmt("deliveries_under_review")}</dd></div><div><dt>Completed contracts</dt><dd>{fmt("completed_contracts")}</dd></div></dl></section>
+ <section className="sw-money"><header><h2>Supply settlements</h2><Link href="/portal/settlements">Open settlements →</Link></header><dl><div><dt>Awaiting transfer</dt><dd>{fmt("awaiting_transfer")}</dd></div><div><dt>Awaiting reconciliation</dt><dd>{fmt("awaiting_reconciliation")}</dd></div><div><dt>Reconciled</dt><dd>{fmt("reconciled")}</dd></div><div><dt>Needs clarification</dt><dd>{fmt("settlement_attention")}</dd></div></dl></section>
+ </div><p className="sw-account">Sign-in: {user.email??"Unavailable"}</p></main>;
 }
