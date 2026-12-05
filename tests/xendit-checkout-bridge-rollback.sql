@@ -16,7 +16,8 @@ begin
  if public.paymongo_matches_checkout(p,req,false) or public.paymongo_bind_checkout(p,'cs_fixture','https://checkout.paymongo.com/fixture') then raise exception 'PayMongo matched Xendit';end if;
  perform public.paymongo_claim_checkout(q,20000,false);
  begin perform public.xendit_claim_checkout(q,20000);raise exception 'TEST FAIL existing PayMongo claim replaced';exception when others then if sqlerrm like 'TEST FAIL%' then raise;end if;end;
- if not public.paymongo_bind_checkout(q,'cs_fixture','https://checkout.paymongo.com/fixture') or not public.paymongo_matches_checkout(q,'cs_fixture',false) then raise exception 'Existing PayMongo regression';end if;
+ if not public.paymongo_bind_checkout(q,'cs_fixture','https://checkout.paymongo.com/fixture') then raise exception 'Existing PayMongo bind regression';end if;
+ if not public.paymongo_matches_checkout(q,'cs_fixture',false) then raise exception 'Existing PayMongo match regression';end if;
  if has_function_privilege('anon','public.xendit_claim_checkout(uuid,bigint)','EXECUTE') or has_function_privilege('authenticated','public.xendit_bind_checkout(uuid,text,text)','EXECUTE') or has_function_privilege('authenticated','public.xendit_matches_checkout(uuid,text,bigint)','EXECUTE') then raise exception 'Browser access';end if;
 end $test$;
 rollback;
