@@ -22,7 +22,7 @@ export default async function SupplierWorkspace({searchParams}:{searchParams:Pro
     <p>Your supplier relationship needs department attention.</p> : kind ?
    <><h2>{accountLabels[kind] ?? "Supplier"}</h2>
      <Link className="sr-link" href="/portal/application">View supplier application</Link>
-     {application.data?.status === "verified" && <p><Link className="sr-link" href="/portal/supply">Manage supplies</Link></p>}</> :
+     {application.data?.status === "verified" && <p><Link className="sr-link" href="/portal/supplier/overview">Open supplier workspace</Link></p>}</> :
    <form className="sp-form" action={beginSupplierApplication}>
     <h2>Apply with your current account</h2>
     <label>Supplier type<select name="role" defaultValue="" required>
