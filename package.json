@@ -2,10 +2,11 @@
   "private": true,
   "scripts": {
     "dev": "next dev",
-    "build": "npm run test:bi && next build",
+    "build": "npm run test:xendit && npm run test:bi && next build",
     "start": "next start",
     "lint": "eslint .",
-    "test:bi": "node --experimental-strip-types --test tests/insights.test.mjs tests/finance-cube.test.mjs tests/route-policy.test.mjs"
+    "test:bi": "node --experimental-strip-types --test tests/insights.test.mjs tests/finance-cube.test.mjs tests/route-policy.test.mjs",
+    "test:xendit": "node --test tests/xendit-adapter.test.mjs"
   },
   "dependencies": {
     "@radix-ui/react-checkbox": "^1.3.1",
