@@ -51,8 +51,8 @@ export default function CustomerBag({ user, items, cart, bagView }: {
     {!bagView && items.length ? <ul className="sr-list retail-products">{items.map(item => {
       const quantity = saved.find(line => line.id === item.id)?.quantity ?? 0;
       return <li className="sr-list-item" key={item.id}>
-        <div><strong>{item.title}</strong><small>{item.label} · {peso.format((item.price ?? 0) / 100)}</small></div>
-        <button disabled={!cart || pending || quantity >= (item.available ?? 0)} onClick={() => change(item, quantity + 1)}>Add to bag<span className="sr-only"> {item.title}</span></button>
+        <div><strong>{item.title}</strong><small>{item.label}</small>{Number.isSafeInteger(item.price)&&<b className="retail-price">{peso.format(item.price!)}</b>}</div>
+        <button disabled={!cart || pending || !Number.isSafeInteger(item.price) || quantity >= (item.available ?? 0)} onClick={() => change(item, quantity + 1)}>Add to bag<span className="sr-only"> {item.title}</span></button>
       </li>;
     })}</ul> : null}
     {!bagView && message && <p role="status">{message}</p>}
@@ -65,7 +65,7 @@ export default function CustomerBag({ user, items, cart, bagView }: {
         <button disabled={pending} aria-label={"Increase quantity of "+line.title} onClick={() => change({ ...line,label:"" },line.quantity+1)}>+</button>
         <button disabled={pending} onClick={() => change({ ...line, label: "" }, 0)}>Remove<span className="sr-only"> {line.title}</span></button></div>
       </li>)}</ul> : cart ? <p>Your bag is empty. <Link href="/portal" className="sr-link">Browse the shop</Link></p> : null}
-      {saved.length > 0 && <p><strong>Item subtotal</strong> {subtotalLabel}</p>}
+      {saved.length > 0 && <div className="retail-subtotal"><span>Item subtotal</span><strong>{subtotalLabel}</strong></div>}
       {previous.length ? <details><summary>Previously saved in this browser</summary><ul>{previous.map(line =>
         <li key={line.id}>{line.quantity} × {line.title}</li>)}</ul><p>Open the shop to add available items at today’s price.</p></details> : null}
     </div>}

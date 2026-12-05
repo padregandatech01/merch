@@ -30,7 +30,7 @@ export default async function CustomerCatalog({ id, displayName, query, page, ba
   const pageHref = (pageNumber: number) => "/portal?" + new URLSearchParams({ q: search, page: String(pageNumber) });
   const catalogHref = pageHref(current);
 
-  return <main className="sr-shell sp-panel retail-shop" data-dept={departmentId}>
+  return <main className={"sr-shell sp-panel retail-shop"+(bagView?" retail-bag-page":"")} data-dept={departmentId}>
     <header className="sr-top">
       <div><p className="sr-kicker">{departmentName}</p><h1>{bagView ? "Your bag" : "Shop"}</h1></div>
       <details className="buyer-account"><summary>Account</summary><div><strong>{displayName}</strong><WorkspaceSwitch from="customer"/>
@@ -39,11 +39,10 @@ export default async function CustomerCatalog({ id, displayName, query, page, ba
     </header>
     <nav aria-label="Buyer navigation" className="sp-nav">
       <Link href={catalogHref} aria-current={!bagView ? "page" : undefined}>Shop</Link>
-      <Link href={"/portal/bag?"+new URLSearchParams({q:search,page:String(current)})} aria-current={bagView ? "page" : undefined}>Bag</Link>
+      <Link href={"/portal/bag?"+new URLSearchParams({q:search,page:String(current)})} aria-current={bagView ? "page" : undefined}>Bag{!cart.error&&cart.data?.lines?.length ? ` (${cart.data.lines.length})` : ""}</Link>
       <Link href="/portal/orders">Orders</Link>
     
     </nav>
-    {!bagView&&<CustomerActivity/>}
     <section className="sr-card" aria-label={bagView ? "Bag contents" : "Products"}>
       {!bagView && <><h2 id="browse">{catalogConfig.label}</h2>
       <Form action="/portal" className="sr-filter">
@@ -54,12 +53,12 @@ export default async function CustomerCatalog({ id, displayName, query, page, ba
       {!data ? <p className="sr-alert" role="status">{catalogConfig.error}</p>
         : !items.length ? <p role="status">{current > 1 ? "There are no more results." : search ? "No matching results." : catalogConfig.empty}</p> : null}</>}
       <CustomerBag bagView={bagView} items={items} cart={cart.error ? null : cart.data} user={id} />
-      {bagView && cart.data?.lines?.length > 0 && (checkoutReady() ? <Link className="sr-link" href="/portal/checkout">Continue to checkout</Link> : <p className="sr-note">Online checkout is currently unavailable.</p>)}
+      {bagView && cart.data?.lines?.length > 0 && (checkoutReady() ? <Link className="retail-checkout-action" href="/portal/checkout">Continue to checkout</Link> : <p className="sr-note">Online checkout is currently unavailable.</p>)}
       {data && (current > 1 || canAdvance) ? <nav className="sr-pages" aria-label="Catalog pages">
         {current > 1 ? <Link href={pageHref(current - 1)}>Previous</Link> : null}
         <span>Page {current}</span>
         {canAdvance ? <Link href={pageHref(current + 1)}>Next</Link> : null}
       </nav> : null}
-    </section>
+    </section>{!bagView&&<CustomerActivity/>}
   </main>;
 }
