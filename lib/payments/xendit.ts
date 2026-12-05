@@ -67,7 +67,7 @@ export async function verifyXenditCapture(paymentId:string,ref:string){
  const p=await api("/v3/payments/"+paymentId);
  if(p.payment_id!==paymentId||p.reference_id!==ref||!requestIdPattern.test(p.payment_request_id)||p.status!=="SUCCEEDED"||p.type!=="PAY"||p.country!=="PH"||p.currency!=="PHP"||p.channel_code!=="GCASH"||p.capture_method!=="AUTOMATIC"||!Array.isArray(p.captures)||p.captures.length!==1)throw Error("Unverified payment");
  const c=p.captures[0],centavos=amount(c.capture_amount);
- if(centavos===null||centavos!==amount(p.request_amount)||typeof c.capture_id!=="string"||!/^cap-[0-9a-f-]{36}$/.test(c.capture_id)||typeof c.capture_timestamp!=="string"||!Number.isFinite(Date.parse(c.capture_timestamp))||Date.parse(c.capture_timestamp)>Date.now()+10000)throw Error("Capture evidence mismatch");
+ if(centavos===null||centavos!==amount(p.request_amount)||typeof c.capture_id!=="string"||!/^(?:cap|cptr)-[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}$/.test(c.capture_id)||typeof c.capture_timestamp!=="string"||!Number.isFinite(Date.parse(c.capture_timestamp))||Date.parse(c.capture_timestamp)>Date.now()+10000)throw Error("Capture evidence mismatch");
  const db=createAdminClient();if(!db)throw Error("Test database unavailable");
  const matched=await db.rpc("xendit_matches_checkout",{p_order:orderId,p_request:p.payment_request_id,p_amount:centavos});
  if(matched.error||matched.data!==true)throw Error("Unmatched test checkout");
