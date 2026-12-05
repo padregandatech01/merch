@@ -3,7 +3,7 @@ import {requireAdmin,requirePortal} from "@/lib/auth/authorization";
 import {createClient} from "@/lib/supabase/server";
 import {redirect,notFound} from "next/navigation";
 import {continuePayment,requestOrderHelp} from "@/app/actions/orders";
-import {payMongoCheckoutReady} from "@/lib/payments/paymongo";
+import {checkoutReady} from "@/lib/payments/checkout";
 import SubmitButton from "@/app/components/feedback/submit-button";
 import StockWork from "./stock-work";
 
@@ -37,7 +37,7 @@ export default async function PhysicalOrders({admin,query}:{admin:boolean;query:
    <section className="sr-card"><h2>{labels[order.state]}</h2><p>Order {order.id}</p><p>Total {peso(order.amount)} · Includes delivery of {peso(order.fee)}</p>
     {order.paid && <p>Payment receipt · {peso(order.amount)} received {time(order.paid)}</p>}
     {order.state==="awaiting_payment" && <p>Stock held until {time(order.expires)}.</p>}
-    {!admin && order.state==="awaiting_payment" && payMongoCheckoutReady() && <form action={continuePayment}><input type="hidden" name="order" value={order.id}/><SubmitButton pendingLabel="Opening payment…">Continue payment</SubmitButton></form>}
+    {!admin && order.state==="awaiting_payment" && checkoutReady() && <form action={continuePayment}><input type="hidden" name="order" value={order.id}/><SubmitButton pendingLabel="Opening payment…">Continue payment</SubmitButton></form>}
     {order.state!=="cancelled_refunded" && order.address && <p>Deliver to {order.address.recipient}<br/>{order.address.street}, {order.address.municipality} {order.address.postal}</p>}
    </section>
    {paymentCases?.error && <p role="alert">Payment case details could not be loaded.</p>}
