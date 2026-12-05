@@ -36,7 +36,7 @@ export default function SupplierPanelHeader({
         <SubmitButton className="sp-signout" pendingLabel="Signing out…">Sign out</SubmitButton>
       </form></div>
     </header>
-    <nav className="sp-nav" aria-label="Supplier panel navigation">
+    <nav className="sp-nav supply-operations-nav" aria-label="Supplier panel navigation">
       <Link href="/portal/supplier/overview" aria-current={current === "overview" ? "page" : undefined}>Overview</Link>
       {workPanel ? (
         <Link href="/portal/supply" aria-current={current === "supply" ? "page" : undefined}>{workPanel}</Link>
