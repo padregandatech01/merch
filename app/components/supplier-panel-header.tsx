@@ -1,6 +1,6 @@
 import WorkspaceSwitch from "./workspace-switch";
 import SubmitButton from "@/app/components/feedback/submit-button";
-import Link from "next/link";
+import Link from "@/app/components/workspace-link";
 import { signOut } from "@/app/actions/auth";
 import { accountLabels, departmentName, supplierWorkPanelName } from "@/lib/portal/config";
 

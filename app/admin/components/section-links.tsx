@@ -1,7 +1,7 @@
 "use client";
 
 import { PackageCheck, ChartNoAxesColumn, LayoutDashboard, Warehouse, Users, Factory } from "lucide-react";
-import Link from "next/link";
+import Link from "@/app/components/workspace-link";
 import { usePathname } from "next/navigation";
 import { departmentId } from "@/lib/portal/config";
 import styles from "./supplier-tabs.module.css";

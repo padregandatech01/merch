@@ -1,8 +1,1 @@
-import styles from "./feedback.module.css";
-
-export default function LoadingScreen({ label = "Loading page…" }: { label?: string }) {
-  return <div className={styles.panel}>
-    <p className={styles.status} role="status"><span className={styles.indicator} aria-hidden="true" />{label}</p>
-    <div className={styles.lines} aria-hidden="true"><span /><span /><span /></div>
-  </div>;
-}
+import styles from "./feedback.module.css";export default function LoadingScreen({label="Loading workspace…"}:{label?:string}){return <div className={styles.workspaceLoading} role="status" aria-live="polite"><span className={styles.srOnly}>{label}</span><div className={styles.loadingHeading} aria-hidden="true"/><div className={styles.loadingSubheading} aria-hidden="true"/><div className={styles.loadingBody} aria-hidden="true"><span/><span/><span/><span/></div></div>}

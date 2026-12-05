@@ -1,3 +1,4 @@
+import Form from "next/form";
 import Link from "next/link";
 import {requireAdmin} from "@/lib/auth/authorization";
 import {createClient} from "@/lib/supabase/server";
@@ -27,14 +28,14 @@ export default async function FinanceCube({dept,query:q}:{dept:Dept;query:Query}
  return <main className={"finance-cube "+dept}><header><p className="fc-kicker">APPROVED FINANCIAL EVIDENCE</p><h1>{dept==="manga"?"Edition sales analysis":dept==="anime"?"Subscription revenue analysis":"Merchandise sales analysis"}</h1><p>Six closed Manila months · same release evidence used for HQ reporting.</p><p><Link href={dept==="manga"?"/admin/intelligence":"/admin/reports"}>Back to intelligence</Link> · <Link href="/admin/reporting">Reporting periods</Link></p></header>
  {error&&<p role="alert">The report service is unavailable.</p>}
  <section className="fc-total" aria-label="Selected total"><small>{metrics[metric]}</small><strong>{selected.length?cell(selected):"Unavailable"}</strong><span>{from.slice(0,7)} – {to.slice(0,7)}{metric==="month_end_active"?" · closing month only":""}</span></section>
- <details className="fc-filters" open><summary>Filter and compare</summary><form action={route}>
+ <details className="fc-filters" open><summary>Filter and compare</summary><Form action={route} scroll={false}>
  <label>Measure<select name="metric" defaultValue={metric}>{Object.entries(metrics).map(([k,v])=><option key={k} value={k}>{v}</option>)}</select></label>
  <label>From<select name="from" defaultValue={from}>{months.map(m=><option key={m} value={m}>{m.slice(0,7)}</option>)}</select></label>
  <label>Through<select name="to" defaultValue={to}>{months.map(m=><option key={m} value={m}>{m.slice(0,7)}</option>)}</select></label>
  <label>{cfg.member}<select name="member" defaultValue={member}><option value="">All</option>{[...source.members].sort((a,b)=>a[1].localeCompare(b[1])).map(([id,label])=><option key={id} value={id}>{label}</option>)}</select></label>
  {dept==="manga"&&<label>Format<select name="format" defaultValue={format}><option value="">All formats</option><option value="digital">Digital</option><option value="print">Print</option></select></label>}
  <label>Group by<select name="level" defaultValue={level}><option value="month">Month</option><option value="quarter">Quarter</option><option value="year">Year</option></select></label>
- <input type="hidden" name="pivot" value={pivot?"yes":"no"}/><button type="submit">Apply</button><Link href={route}>Reset</Link></form></details>
+ <input type="hidden" name="pivot" value={pivot?"yes":"no"}/><button type="submit">Apply</button><Link href={route}>Reset</Link></Form></details>
  <nav className="fc-tools" aria-label="Analysis controls"><Link href={href({pivot:pivot?"no":"yes"})}>Pivot axes</Link>{level!=="year"&&<Link href={href({level:level==="month"?"quarter":"year"})}>Roll up</Link>}{level!=="month"&&<Link href={href({level:level==="year"?"quarter":"month"})}>Drill down</Link>}{member&&<Link href={href({member:""})}>All {cfg.member.toLowerCase()}s</Link>}</nav>
  {!selected.length?<p role="alert">Choose an end month on or after the start month.</p>:<>
  <div className="fc-table" role="region" aria-label="Finance comparison table" tabIndex={0}><table><caption>{metrics[metric]} · {level} comparison</caption>
