@@ -1,3 +1,4 @@
+import CustomerActivity from "./customer-activity";
 import {payMongoCheckoutReady} from "@/lib/payments/paymongo";
 import SubmitButton from "@/app/components/feedback/submit-button";
 import { createClient } from "@/lib/supabase/server";
@@ -41,6 +42,7 @@ export default async function CustomerCatalog({ id, displayName, query, page, ba
       <Link href="/portal/orders">Orders</Link>
     <Link href="/portal/supplier">Supplier workspace</Link>
     </nav>
+    {!bagView&&<CustomerActivity/>}
     <section className="sr-card" aria-label={bagView ? "Bag contents" : "Products"}>
       {!bagView && <><h2 id="browse">{catalogConfig.label}</h2>
       <Form action="/portal" className="sr-filter">
