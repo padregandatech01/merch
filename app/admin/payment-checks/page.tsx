@@ -6,7 +6,7 @@ import "@/app/components/settlement.css";
 const route="/admin/payment-checks";
 type Row={order_id:string;provider:string;live:boolean;session_id:string|null;amount:string;created_at:string;source_state:string;category:string};
 const labels:Record<string,string>={missing_source:"Missing purchase",terms_mismatch:"Terms mismatch",unbound:"Request ID missing",awaiting_confirmation:"Awaiting confirmation",recorded:"Source no longer pending"};
-const money=(s:string)=>/^\d+$/.test(s)?"₱"+(BigInt(s)/100n).toLocaleString("en-PH")+"."+String(BigInt(s)%100n).padStart(2,"0"):"—";
+const money=(s:string)=>/^\d+$/.test(s)?"₱"+(BigInt(s)/BigInt(100)).toLocaleString("en-PH")+"."+String(BigInt(s)%BigInt(100)).padStart(2,"0"):"—";
 export default async function Page({searchParams}:{searchParams:Promise<{view?:string;page?:string}>}){
  await requireAdmin();const q=await searchParams;const view=q.view==="all"?"all":"attention";
  const page=/^[1-9]\d{0,5}$/.test(q.page??"")?Math.min(100000,Number(q.page)):1;
