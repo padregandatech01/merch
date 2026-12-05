@@ -44,7 +44,7 @@ export default async function SupplierWorkPage({ searchParams }: { searchParams:
         <Link href={panel} aria-current={!later ? "page" : undefined}>{profile.primary}</Link>
         <Link href={panel + "?view=activity"} aria-current={later ? "page" : undefined}>{profile.nextTab}</Link>
       </nav>
-      {later ? <section className="sr-card"><h2>{profile.nextTab}</h2><p>{profile.pending}</p></section>
+      {later ? <section className="sr-card"><h2>{profile.nextTab}</h2><p>{profile.pending}</p><p><Link className="sr-link" href="/portal/contracts">Open contracts and deliveries</Link> · <Link className="sr-link" href="/portal/settlements">Settlement status</Link></p></section>
         : !work ? <p className="sr-alert">Supplier work is temporarily unavailable.</p>
         : <>
           {notice ? <p role="status" className="sr-alert">{notice}</p> : null}

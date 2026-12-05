@@ -1,0 +1,5 @@
+export function uuid(v:unknown):string|null{return typeof v==="string"&&/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(v)?v:null;}
+export function integer(v:unknown,min:number,max:number):number|null{return typeof v==="string"&&/^\d{1,10}$/.test(v)&&Number(v)>=min&&Number(v)<=max?Number(v):null;}
+export function price(v:unknown,zero=false):number|null{if(typeof v!=="string"||!/^\d{1,7}(\.\d{1,2})?$/.test(v))return null;const [a,b=""]=v.split(".");const n=Number(a)*100+Number(b.padEnd(2,"0"));return n>=(zero?0:1)&&n<=100000000?n:null;}
+export function manila(v:unknown):string|null{if(typeof v!=="string"||!/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}$/.test(v))return null;const d=new Date(v+"+08:00");return Number.isFinite(+d)&&new Date(+d+28800000).toISOString().slice(0,16)===v?v+"+08:00":null;}
+export function actions(state:string,available:number):string[]{return state==="live"?["pause","withdraw"]:state==="paused"?(available>0?["publish","withdraw"]:["withdraw"]):state==="ready"&&available>0?["publish"]:[];}
