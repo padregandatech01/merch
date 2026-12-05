@@ -1,0 +1,2 @@
+# Checkout reconciliation queue
+Read-only view of real checkout claims for current payment/finance-delegated admins. Source status is not proof of provider payment; bound pending requests, unbound requests, orphan claims and terms mismatch surface for review. No checkout URLs, customer identity, credentials or provider write API. Bounded pagination. No automatic retry, cancellation or stock release. Hosted migration/acceptance tracked separately.
