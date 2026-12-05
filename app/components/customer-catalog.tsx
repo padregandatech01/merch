@@ -1,3 +1,4 @@
+import {LocalPortalChrome,PortalContentOnly} from "@/app/components/portal-chrome";
 import WorkspaceSwitch from "./workspace-switch";
 import CustomerActivity from "./customer-activity";
 import {checkoutReady} from "@/lib/payments/checkout";
@@ -33,16 +34,17 @@ export default async function CustomerCatalog({ id, displayName, query, page, ba
   return <main className={"sr-shell sp-panel retail-shop"+(bagView?" retail-bag-page":"")} data-dept={departmentId}>
     <header className="sr-top">
       <div><p className="sr-kicker">{departmentName}</p><h1>{bagView ? "Your bag" : "Shop"}</h1></div>
-      <details className="buyer-account"><summary>Account</summary><div><strong>{displayName}</strong><WorkspaceSwitch from="customer"/>
+      <LocalPortalChrome><details className="buyer-account"><summary>Account</summary><div><strong>{displayName}</strong><WorkspaceSwitch from="customer"/>
         <form action={signOut}><SubmitButton className="sp-signout" pendingLabel="Signing out…">Sign out</SubmitButton></form>
-      </div></details>
+      </div></details></LocalPortalChrome>
     </header>
-    <nav aria-label="Buyer navigation" className="sp-nav">
+    <LocalPortalChrome><nav aria-label="Buyer navigation" className="sp-nav">
       <Link href={catalogHref} aria-current={!bagView ? "page" : undefined}>Shop</Link>
       <Link href={"/portal/bag?"+new URLSearchParams({q:search,page:String(current)})} aria-current={bagView ? "page" : undefined}>Bag{!cart.error&&cart.data?.lines?.length ? ` (${cart.data.lines.length})` : ""}</Link>
       <Link href="/portal/orders">Orders</Link>
     
-    </nav>
+    </nav></LocalPortalChrome>
+    <PortalContentOnly>{!cart.error&&Array.isArray(cart.data?.lines)&&<p className="sr-note">{cart.data.lines.length} distinct {cart.data.lines.length===1?"item":"items"} in your bag</p>}</PortalContentOnly>
     <section className="sr-card" aria-label={bagView ? "Bag contents" : "Products"}>
       {!bagView && <><h2 id="browse">{catalogConfig.label}</h2>
       <Form action="/portal" className="sr-filter">

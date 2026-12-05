@@ -1,3 +1,4 @@
+import {LocalPortalChrome} from "@/app/components/portal-chrome";
 import {checkOrderPayment} from "@/app/portal/orders/payment-recovery";
 import {xenditSandboxReady} from "@/lib/payments/xendit";
 import Link from "next/link";
@@ -28,7 +29,7 @@ export default async function PhysicalOrders({admin,query}:{admin:boolean;query:
  const paymentCases=id && order ? await db.rpc("merch_order_payment_cases",{p_order:id,p_admin:admin}) : null;
  const cases: {outcome:string;at:string;amount:number;currency:string;refunded:number}[]=paymentCases?.data ?? [];
  return <main className={admin?"store-accounts":"sr-shell sp-panel"} data-dept="merch">
-  {id?<Link className="sr-link" href={path}>Back to orders</Link>:!admin && <nav className="sp-nav" aria-label="Buyer navigation"><Link href="/portal">Shop</Link><Link href="/portal/bag">Bag</Link><Link href={path} aria-current="page">Orders</Link></nav>}
+  {id?<Link className="sr-link" href={path}>Back to orders</Link>:!admin && <LocalPortalChrome><nav className="sp-nav" aria-label="Buyer navigation"><Link href="/portal">Shop</Link><Link href="/portal/bag">Bag</Link><Link href={path} aria-current="page">Orders</Link></nav></LocalPortalChrome>}
   <header className="store-heading"><h1>{id?"Order details":"Orders"}</h1>{admin&&<div><Link href="/admin/order-support">Order support</Link> · <Link href="/admin/payment-checks">Payment checks</Link></div>}</header>
   {error ? <p role="alert">Orders could not be loaded.</p> : !id ? <section className="sr-card">
    {orders.length===0 ? <p>{page===1?"No orders yet.":"No more orders."}</p>:<ul className="sr-list">{orders.slice(0,24).map(o=><li key={o.id} className="sr-list-item"><Link href={path+"?id="+o.id}>Order {o.id.slice(0,8)} · {time(o.created)}</Link><span>{labels[o.state]} · {peso(o.amount)}</span></li>)}</ul>}
