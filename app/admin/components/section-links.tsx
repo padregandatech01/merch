@@ -32,7 +32,7 @@ export default function SectionLinks({ homeLabel }: { homeLabel: string }) {
       <Link href="/admin/orders" aria-current={(within(path,"/admin/orders")||within(path,"/admin/order-support")) ? "location" : undefined}><PackageCheck aria-hidden="true"/>Orders</Link>
       <Link href="/admin/accounts" aria-current={within(path, "/admin/accounts") ? "page" : undefined}><Users aria-hidden="true"/>Accounts</Link>
       <Link href="/admin/inventory" aria-current={within(path, "/admin/inventory") ? "page" : undefined}><Warehouse aria-hidden="true"/>Stock</Link>
-      <Link href="/admin/reports" aria-current={within(path, "/admin/reports") ? "page" : undefined}><ChartNoAxesColumn aria-hidden="true"/>Reports</Link>
+      <Link href="/admin/reports" aria-current={(within(path,"/admin/reports")||within(path,"/admin/finance-cube")||within(path,"/admin/reporting")||within(path,"/admin/investigations")||within(path,"/admin/disclosure-review")) ? "location" : undefined}><ChartNoAxesColumn aria-hidden="true"/>Reports</Link>
       <Link href={supplierViews[0].href} aria-current={activeSupplierView(path) ? "page" : undefined}><Factory aria-hidden="true"/>Suppliers</Link>
     </>
   );
