@@ -60,7 +60,7 @@ export default async function Page({searchParams}:{searchParams:Promise<{view?:s
  const href=(v:View,p=1)=>route+"?"+new URLSearchParams({view:v,page:String(p)});
  const db=await createClient();const {data,error}=await db.rpc("merch_support_workspace",{p_view:view,p_page:page});
  const w:Workspace|null=!error&&data?.summary&&Array.isArray(data.rows)?data:null;
- return <main className="commercial settlement"><nav><Link href="/admin/orders">Orders</Link> / Support</nav><header><h1>Order support</h1><p>Customer requests and payment exceptions.</p></header>
+ return <main className="commercial settlement"><nav><Link href="/admin/orders">Orders</Link> / Support</nav><header><h1>Order support</h1><p>Customer requests and payment exceptions.</p><Link href="/admin/refund-exceptions">Exceptional payment review →</Link></header>
  {q.result&&<p role={q.result==="saved"||q.result==="refund-saved"?"status":"alert"}>{q.result==="saved"?"Cancellation resolved.":q.result==="refund-saved"?"Refund decision recorded.":"Could not save. Check current evidence and authority."}</p>}
  {!w?<p role="alert">Support records unavailable.</p>:<>
  <nav className="settlement-filters" aria-label="Support views">{(Object.keys(views) as View[]).map(v=><Link key={v} href={href(v)} aria-current={v===view?"page":undefined}>{views[v]} · {w.summary[v]}</Link>)}</nav>
