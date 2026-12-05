@@ -1,0 +1,54 @@
+import Link from "next/link";
+import {notFound,redirect} from "next/navigation";
+import {requireAdmin} from "@/lib/auth/authorization";
+import {createClient} from "@/lib/supabase/server";
+import SubmitButton from "@/app/components/feedback/submit-button";
+import "@/app/components/commercial.css";
+import "@/app/components/settlement.css";
+
+const base="/admin/refund-exceptions";
+const uuid=/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+const cents=/^[1-9][0-9]{0,11}$/;
+const money=(value:string)=>cents.test(value)?"₱"+(BigInt(value)/BigInt(100)).toLocaleString("en-PH")+"."+String(BigInt(value)%BigInt(100)).padStart(2,"0"):"Unavailable";
+const date=(s:string)=>Number.isFinite(Date.parse(s))?new Intl.DateTimeFormat("en-PH",{dateStyle:"medium",timeStyle:"short",timeZone:"Asia/Manila"}).format(new Date(s))+" PHT":"Unavailable";
+const labels:Record<string,string>={declined:"Finance declined",stale:"Expired or evidence changed",ready_for_signed_intake:"Locally reviewed — not authorized by HQ",awaiting_exact_review:"Awaiting exact finance review"};
+type Proposal={id:string;amount:string;created_at:string;expires_at:string;evidence_ref:string;review_evidence:string|null;reviewed_at:string|null;status:string;can_review:boolean};
+type Workspace={eligible_amount:string|null;can_propose:boolean;proposals:Proposal[]};
+async function save(assessment:string,f:FormData){"use server";await requireAdmin();
+ if(!uuid.test(assessment))notFound();
+ const route=base+"/"+assessment;
+ const s=(key:string)=>String(f.get(key)??"").trim();
+ const evidence=s("evidence"),op=s("op");
+ if(!evidence||evidence.length>200||s("confirmed")!=="yes")redirect(route+"?result=error");
+ const db=await createClient();
+ if(op==="propose"&&cents.test(s("amount"))){
+ const {error}=await db.rpc("commercial_propose_owner_refund",{p_assessment:assessment,p_amount:Number(s("amount")),p_evidence:evidence});
+ redirect(route+"?result="+(error?"error":"saved"));
+ }
+ if(op==="review"&&uuid.test(s("proposal"))&&["approve","decline"].includes(s("decision"))){
+ const {error}=await db.rpc("commercial_review_owner_refund",{p_proposal:s("proposal"),p_approved:s("decision")==="approve",p_evidence:evidence});
+ redirect(route+"?result="+(error?"error":"saved"));
+ }
+ redirect(route+"?result=error");
+}
+export default async function Page({params,searchParams}:{params:Promise<{assessment:string}>;searchParams:Promise<{result?:string}>}){
+ await requireAdmin();const {assessment}=await params;if(!uuid.test(assessment))notFound();
+ const q=await searchParams,db=await createClient();
+ const {data,error}=await db.rpc("commercial_owner_refund_proposals",{p_assessment:assessment});
+ const w=!error&&data&&Array.isArray(data.proposals)?data as Workspace:null;
+ const action=save.bind(null,assessment);
+ const available=w?.eligible_amount&&cents.test(w.eligible_amount);
+ const active=w?.proposals.some(p=>p.status==="awaiting_exact_review"||p.status==="ready_for_signed_intake");
+ return <main className="commercial settlement">
+ <nav><Link href={base}>Exceptional payment review</Link></nav><header><h1>Exact refund review</h1><p>No refund is authorized or executed in this workspace.</p></header>
+ {q.result&&<p role={q.result==="saved"?"status":"alert"}>{q.result==="saved"?"Local review recorded.":"Unable to record. Check the current source and authority."}</p>}
+ {!w?<p role="alert">Current assessment unavailable.</p>:<>
+ <section><h2>Current eligible amount</h2>{available?<strong>{money(w.eligible_amount!)}</strong>:<p>No exact refund amount available for this workflow. Reconciliation or further remedy review is required.</p>}
+ {available&&w.can_propose&&!active&&<form action={action}><input type="hidden" name="op" value="propose"/><input type="hidden" name="amount" value={w.eligible_amount!}/><label>Verified amount evidence<input name="evidence" maxLength={200} required/></label><label className="commercial-check"><input name="confirmed" value="yes" type="checkbox" required/>I checked this exact amount against the source and supporting evidence.</label><SubmitButton pendingLabel="Recording…">Request finance review</SubmitButton></form>}</section>
+ <section><h2>Proposal history</h2>{!w.proposals.length?<p>No exact amount proposals recorded.</p>:w.proposals.map(p=><article key={p.id}>
+ <header><div><h3>{money(p.amount)}</h3><small>{date(p.created_at)}</small></div><strong>{labels[p.status]??"Unavailable"}</strong></header>
+ <dl className="settlement-details"><dt>Expires</dt><dd>{date(p.expires_at)}</dd><dt>Amount evidence</dt><dd>{p.evidence_ref}</dd>{p.review_evidence&&<><dt>Finance evidence</dt><dd>{p.review_evidence}</dd></>}{p.reviewed_at&&<><dt>Reviewed</dt><dd>{date(p.reviewed_at)}</dd></>}</dl>
+ {p.can_review&&<form action={action}><input type="hidden" name="op" value="review"/><input type="hidden" name="proposal" value={p.id}/><label>Decision<select name="decision" required defaultValue=""><option value="" disabled>Select decision</option><option value="approve">Approve exact amount for HQ intake</option><option value="decline">Decline amount</option></select></label><label>Independent evidence<input name="evidence" maxLength={200} required/></label><label className="commercial-check"><input name="confirmed" value="yes" type="checkbox" required/>I independently verified this exact amount and the evidence.</label><SubmitButton pendingLabel="Recording…">Record finance review</SubmitButton></form>}
+ </article>)}</section></>}
+ </main>;
+}
