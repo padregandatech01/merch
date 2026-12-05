@@ -1,5 +1,6 @@
+import WorkspaceSwitch from "./workspace-switch";
 import CustomerActivity from "./customer-activity";
-import {payMongoCheckoutReady} from "@/lib/payments/paymongo";
+import {checkoutReady} from "@/lib/payments/checkout";
 import SubmitButton from "@/app/components/feedback/submit-button";
 import { createClient } from "@/lib/supabase/server";
 import CustomerBag from "./customer-bag";
@@ -32,7 +33,7 @@ export default async function CustomerCatalog({ id, displayName, query, page, ba
   return <main className="sr-shell sp-panel retail-shop" data-dept={departmentId}>
     <header className="sr-top">
       <div><p className="sr-kicker">{departmentName}</p><h1>{bagView ? "Your bag" : "Shop"}</h1></div>
-      <details className="buyer-account"><summary>Account</summary><div><strong>{displayName}</strong>
+      <details className="buyer-account"><summary>Account</summary><div><strong>{displayName}</strong><WorkspaceSwitch from="customer"/>
         <form action={signOut}><SubmitButton className="sp-signout" pendingLabel="Signing out…">Sign out</SubmitButton></form>
       </div></details>
     </header>
@@ -40,7 +41,7 @@ export default async function CustomerCatalog({ id, displayName, query, page, ba
       <Link href={catalogHref} aria-current={!bagView ? "page" : undefined}>Shop</Link>
       <Link href={"/portal/bag?"+new URLSearchParams({q:search,page:String(current)})} aria-current={bagView ? "page" : undefined}>Bag</Link>
       <Link href="/portal/orders">Orders</Link>
-    <Link href="/portal/supplier">Supplier workspace</Link>
+    
     </nav>
     {!bagView&&<CustomerActivity/>}
     <section className="sr-card" aria-label={bagView ? "Bag contents" : "Products"}>
@@ -53,7 +54,7 @@ export default async function CustomerCatalog({ id, displayName, query, page, ba
       {!data ? <p className="sr-alert" role="status">{catalogConfig.error}</p>
         : !items.length ? <p role="status">{current > 1 ? "There are no more results." : search ? "No matching results." : catalogConfig.empty}</p> : null}</>}
       <CustomerBag bagView={bagView} items={items} cart={cart.error ? null : cart.data} user={id} />
-      {bagView && cart.data?.lines?.length > 0 && (payMongoCheckoutReady() ? <Link className="sr-link" href="/portal/checkout">Continue to checkout</Link> : <p className="sr-note">Online checkout is currently unavailable.</p>)}
+      {bagView && cart.data?.lines?.length > 0 && (checkoutReady() ? <Link className="sr-link" href="/portal/checkout">Continue to checkout</Link> : <p className="sr-note">Online checkout is currently unavailable.</p>)}
       {data && (current > 1 || canAdvance) ? <nav className="sr-pages" aria-label="Catalog pages">
         {current > 1 ? <Link href={pageHref(current - 1)}>Previous</Link> : null}
         <span>Page {current}</span>
