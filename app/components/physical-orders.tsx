@@ -1,3 +1,5 @@
+import {checkOrderPayment} from "@/app/portal/orders/payment-recovery";
+import {xenditSandboxReady} from "@/lib/payments/xendit";
 import Link from "next/link";
 import {requireAdmin,requirePortal} from "@/lib/auth/authorization";
 import {createClient} from "@/lib/supabase/server";
@@ -33,10 +35,11 @@ export default async function PhysicalOrders({admin,query}:{admin:boolean;query:
    <nav className="sr-pages" aria-label="Order pages">{page>1&&<Link href={path+"?page="+(page-1)}>Previous</Link>}{orders.length>24 && <Link href={path+"?page="+(page+1)}>Next</Link>}</nav>
   </section> : <>
    {query.issue && <p role="alert">{query.issue==="payment"?"Payment could not be opened. Check the order before trying again.":"The change could not be saved. Check the quantity and current order state."}</p>}
-   {query.notice && <p role="status">Order updated.</p>}
+   {query.notice && <p role="status">{query.notice==="payment-updated"?"Payment records refreshed. Check the order and any refund status.":query.notice==="payment-pending"?"Payment is still pending. Check the same order again.":query.notice==="payment-unavailable"?"Payment could not be verified. If you already paid, do not pay again; check later or contact support.":"Order updated."}</p>}
    <section className="sr-card"><h2>{labels[order.state]}</h2><p>Order {order.id}</p><p>Total {peso(order.amount)} · Includes delivery of {peso(order.fee)}</p>
     {order.paid && <p>Payment receipt · {peso(order.amount)} received {time(order.paid)}</p>}
     {order.state==="awaiting_payment" && <p>Stock held until {time(order.expires)}.</p>}
+    {!admin && ["awaiting_payment","expired"].includes(order.state)&&xenditSandboxReady()&&<form action={checkOrderPayment}><input type="hidden" name="order" value={order.id}/><SubmitButton pendingLabel="Checking payment…">Check payment status</SubmitButton></form>}
     {!admin && order.state==="awaiting_payment" && checkoutReady() && <form action={continuePayment}><input type="hidden" name="order" value={order.id}/><SubmitButton pendingLabel="Opening payment…">Continue payment</SubmitButton></form>}
     {order.state!=="cancelled_refunded" && order.address && <p>Deliver to {order.address.recipient}<br/>{order.address.street}, {order.address.municipality} {order.address.postal}</p>}
    </section>

@@ -73,3 +73,25 @@ export async function verifyXenditCapture(paymentId:string,ref:string){
  if(matched.error||matched.data!==true)throw Error("Unmatched test checkout");
  return {db,orderId,paymentId,centavos,paidAt:new Date(c.capture_timestamp).toISOString(),evidence:c.capture_id};
 }
+
+// Recover only a bound checkout owned by the current customer. No create/cancel or refund call.
+export async function recoverXenditOrderPayment(actor:string,purchase:string):Promise<"updated"|"pending"|"unavailable">{
+ if(!xenditSandboxReady()||!uuid.test(actor)||!uuid.test(purchase))return "unavailable";
+ const db=createAdminClient();if(!db)return "unavailable";
+ try{
+  const snapshot=await db.rpc("merch_xendit_recovery_snapshot",{p_actor:actor,p_order:purchase});
+  if(snapshot.error||!snapshot.data)return "unavailable";
+  const s=snapshot.data;
+  if(["paid","refund_due","cancelled_refunded"].includes(s.state))return "updated";
+  if(!["awaiting_payment","expired"].includes(s.state)||typeof s.request_id!=="string"||!requestIdPattern.test(s.request_id)||!Number.isSafeInteger(s.amount_centavos)||s.amount_centavos<100||s.amount_centavos>10000000)return "unavailable";
+  const r=await api("/v3/payment_requests/"+s.request_id);
+  if(r.payment_request_id!==s.request_id||r.reference_id!==reference(purchase)||r.type!=="PAY"||r.country!=="PH"||r.currency!=="PHP"||r.channel_code!=="GCASH"||r.capture_method!=="AUTOMATIC"||amount(r.request_amount)!==s.amount_centavos)return "unavailable";
+  if(["REQUIRES_ACTION","PENDING"].includes(r.status))return "pending";
+  if(r.status!=="SUCCEEDED"||typeof r.latest_payment_id!=="string"||!paymentIdPattern.test(r.latest_payment_id))return "unavailable";
+  const p=await verifyXenditCapture(r.latest_payment_id,reference(purchase));
+  if(p.orderId!==purchase||p.centavos!==s.amount_centavos)return "unavailable";
+  // Identical evidence and arguments to the callback, so concurrent delivery remains idempotent.
+  const saved=await p.db.rpc("merch_record_payment",{p_order:p.orderId,p_provider:"xendit",p_event:p.evidence,p_payment:p.paymentId,p_amount:p.centavos,p_currency:"PHP",p_occurred:p.paidAt});
+  return saved.error||!saved.data?"unavailable":"updated";
+ }catch{return "unavailable";}
+}
