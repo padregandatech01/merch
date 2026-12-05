@@ -1,3 +1,4 @@
+import WorkspaceSwitch from "./workspace-switch";
 import SubmitButton from "@/app/components/feedback/submit-button";
 import Link from "next/link";
 import { signOut } from "@/app/actions/auth";
@@ -31,9 +32,9 @@ export default function SupplierPanelHeader({
         <p>{displayName} · {accountLabels[accountType] ?? "Supplier"}</p>
         {description ? <p>{description}</p> : null}
       </div>
-      <form action={signOut}>
+      <div><WorkspaceSwitch from="supplier"/><form action={signOut}>
         <SubmitButton className="sp-signout" pendingLabel="Signing out…">Sign out</SubmitButton>
-      </form>
+      </form></div>
     </header>
     <nav className="sp-nav" aria-label="Supplier panel navigation">
       <Link href="/portal/supplier/overview" aria-current={current === "overview" ? "page" : undefined}>Overview</Link>
