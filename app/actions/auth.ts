@@ -1,7 +1,8 @@
 "use server";
 import { redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
-import { selfSignupTypes,invitationTypes } from "@/lib/portal/config";
+import { selfSignupTypes } from "@/lib/portal/config";
+import { signedInEntry } from "@/lib/auth/signed-in-entry";
 
 function validEmail(email: string) {
  return email.length <= 254 && /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email);
@@ -25,22 +26,9 @@ export async function signIn(formData: FormData) {
    await db.auth.signOut();
    redirect("/login?error=unconfirmed");
  }
- const {data:staff,error:staffError} = await db.from("staff_roles").select("role").eq("user_id",user.id).maybeSingle();
- if (!staffError && staff?.role === "dept_admin") redirect("/admin");
- const {data:account,error:accountError} = await db.from("portal_accounts").select("account_type,status").eq("user_id",user.id).maybeSingle();
- if (accountError || !account) {
-   await db.auth.signOut();
-   redirect("/login?error=unauthorized");
- }
- if(account.status!=="active") {
-  await db.auth.signOut();
-  redirect("/login?error=suspended");
- }
- if(invitationTypes.includes(account.account_type)) {
-  const {data:relation}=await db.from("supplier_relationships").select("status").eq("user_id",user.id).maybeSingle();
-  if(relation?.status!=="completed")redirect("/invitation");
- }
- redirect("/portal");
+ const {target}=await signedInEntry(db,user.id);
+ if(target.startsWith("/login"))await db.auth.signOut();
+ redirect(target);
 }
 export async function register(formData: FormData) {
  const email=String(formData.get("email")??"").trim().toLowerCase();
