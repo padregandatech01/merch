@@ -15,3 +15,11 @@ export function destination(c:RouteContext,p:Policy){
  }
  return "/portal";
 }
+
+// Navigation choice only; actual workspace routes independently enforce authorization.
+export function linkedWorkspace(accountType:string,customerType:string,supplierTypes:readonly string[],relation:{supplier_type:string;status:string}|null){
+ if(accountType!==customerType||!relation||!supplierTypes.includes(relation.supplier_type))return null;
+ if(relation.status==="completed")return "/portal/supplier/overview";
+ if(["invited","discussing","accepted"].includes(relation.status))return "/invitation";
+ return null;
+}
