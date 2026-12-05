@@ -47,6 +47,9 @@ begin
  result:=public.commercial_refund_exception_workspace('open',1);
  if not exists(select 1 from jsonb_array_elements(result->'rows') x where x->>'assessment_id'=assessment::text and x->>'status'='ready_for_owner_intake') then raise exception 'Assessment status missing %',result;end if;
  if exists(select 1 from merch_orders.cash_refunds where order_id=ord) then raise exception 'Assessment created refund';end if;
+ update commercial_work.delegation set valid_until=now()-interval '1 minute' where user_id=checker and scope='finance';
+ result:=public.commercial_refund_exception_workspace('open',1);
+ if not exists(select 1 from jsonb_array_elements(result->'rows') x where x->>'assessment_id'=assessment::text and x->>'status'='authority_changed') then raise exception 'Expired review authority not reflected';end if;
  result:=public.commercial_refund_exception_workspace('history',1);
  if not exists(select 1 from jsonb_array_elements(result->'rows') x where x->>'assessment_id'=assessment::text and x->>'review_evidence'=k) then raise exception 'Review evidence absent';end if;
 end $test$;
