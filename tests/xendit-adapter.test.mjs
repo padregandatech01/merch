@@ -59,10 +59,10 @@ test("recovery never calls provider for another customer, unknown or unbound pur
  const k=harness();await k.adapter.startXenditCheckout(args);k.state("paid");
  assert.equal(await k.adapter.recoverXenditOrderPayment(actor,order),"updated");assert.equal(k.http.length,1);assert.equal(k.writes().length,0);
 });
-test("recovery keeps pending requests pending and fails closed for all other non-success states",async()=>{
- for(const state of ["REQUIRES_ACTION","PENDING","FAILED","EXPIRED","CANCELED","AUTHORIZED","UNKNOWN"]){
+test("recovery distinguishes provider pending, ended and unknown states without a ledger write",async()=>{
+ for(const state of ["REQUIRES_ACTION","PENDING","ACCEPTING_PAYMENTS","AUTHORIZED","FAILED","EXPIRED","CANCELED","UNKNOWN"]){
   const h=harness();await h.adapter.startXenditCheckout(args);h.request.status=state;
-  assert.equal(await h.adapter.recoverXenditOrderPayment(actor,order),["REQUIRES_ACTION","PENDING"].includes(state)?"pending":"unavailable");
+  assert.equal(await h.adapter.recoverXenditOrderPayment(actor,order),["REQUIRES_ACTION","PENDING","ACCEPTING_PAYMENTS","AUTHORIZED"].includes(state)?"pending":["FAILED","EXPIRED","CANCELED"].includes(state)?"ended":"unavailable");
   assert.equal(h.http.length,2);assert.equal(h.writes().length,0);
  }
 });
