@@ -20,9 +20,12 @@ export function xenditSandboxReady(){
  const u=URL.parse(process.env.NEXT_PUBLIC_SUPABASE_URL??"");
  const ref=process.env.XENDIT_TEST_DB_REF;
  const origin=URL.parse(process.env.APP_ORIGIN??"");
- return process.env.VERCEL_ENV==="preview"&&process.env.XENDIT_TEST_ENABLED==="true"&&
+ // School deployment deliberately uses its existing project. Never accept a live Xendit key.
+ const school=process.env.XENDIT_SCHOOL_DEPLOYMENT==="true"&&ref==="tfxsrvmawifmymdhxltw"&&origin?.origin==="https://merch-three-fawn.vercel.app";
+ const isolated=process.env.VERCEL_ENV==="preview"&&!!ref&&!liveProjects.includes(ref);
+ return (school||isolated)&&process.env.XENDIT_TEST_ENABLED==="true"&&
  !!key?.startsWith("xnd_development_")&&!!process.env.XENDIT_TEST_WEBHOOK_TOKEN&&
- !!ref&&/^[a-z0-9]{20}$/.test(ref)&&!liveProjects.includes(ref)&&u?.origin==="https://"+ref+".supabase.co"&&
+ !!ref&&/^[a-z0-9]{20}$/.test(ref)&&u?.origin==="https://"+ref+".supabase.co"&&
  origin?.protocol==="https:"&&origin.origin===process.env.APP_ORIGIN?.replace(/\/$/,"")&&
  !!process.env.SUPABASE_SECRET_KEY;
 }
