@@ -14,7 +14,7 @@ export default async function InventoryPage({searchParams}: {searchParams: Promi
   });
   if (result.error || !result.data) throw new Error("Warehouse inventory could not be loaded.");
   return <main className="store-accounts"><header className="store-heading"><div><h1>Warehouse inventory</h1></div></header>
-    <nav><Link href="/admin/inventory/products">Product publication</Link> · <Link href="/admin/inventory/intake">Accepted stock intake</Link></nav>
+    <nav><Link href="/admin/inventory/products">Product publication</Link> · <Link href="/admin/inventory/intake">Accepted stock intake</Link> · <Link href="/admin/inventory/shipping">Shipping rates</Link></nav>
     <Explorer selection={selection} data={result.data as Snapshot}/>
   </main>;
 }
