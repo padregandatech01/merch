@@ -36,19 +36,14 @@ export default function SupplierPanelHeader({
       </form>
     </header>
     <nav className="sp-nav" aria-label="Supplier panel navigation">
-      <Link href="/portal" aria-current={current === "overview" ? "page" : undefined}>Overview</Link>
+      <Link href="/portal/supplier/overview" aria-current={current === "overview" ? "page" : undefined}>Overview</Link>
       {workPanel ? (
         <Link href="/portal/supply" aria-current={current === "supply" ? "page" : undefined}>{workPanel}</Link>
       ) : null}
       <Link href="/portal/contracts">Contracts</Link>
       <Link href="/portal/settlements">Settlements</Link>
-      <Link href="/portal/application" aria-current={inAccount ? "location" : undefined}>Supplier account</Link>
+      <Link href="/portal/messages" aria-current={current==="messages"?"page":undefined}>Messages</Link>
+      <Link href="/portal/application" aria-current={current==="application"?"page":undefined}>Application</Link>
     </nav>
-    {inAccount && canMessage ? (
-      <nav className="sp-nav sp-subnav" aria-label="Supplier account sections">
-        <Link href="/portal/application" aria-current={current === "application" ? "page" : undefined}>Application</Link>
-        <Link href="/portal/messages" aria-current={current === "messages" ? "page" : undefined}>Messages</Link>
-      </nav>
-    ) : null}
   </>;
 }
