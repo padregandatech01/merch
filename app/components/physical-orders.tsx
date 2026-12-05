@@ -13,7 +13,7 @@ type Line={id:string;title:string;sku:string;quantity:number;price:number;events
 type Order={id:string;state:string;amount:number;fee:number;created:string;expires:string;paid:string|null;carrier:string;lines:Line[]|null;address:{recipient:string;street:string;municipality:string;postal:string}|null;refunds:{amount:number;at:string;line:string|null}[]|null};
 const peso=(amount:number)=>new Intl.NumberFormat("en-PH",{style:"currency",currency:"PHP"}).format(amount/100);
 const time=(s:string)=>new Intl.DateTimeFormat("en-PH",{dateStyle:"medium",timeStyle:"short",timeZone:"Asia/Manila"}).format(new Date(s))+" PHT";
-const labels:Record<string,string>={paid:"Paid",awaiting_payment:"Awaiting payment",expired:"Payment hold expired",refund_due:"Refund due",dispatch:"Dispatched",delivery:"Delivered",delivery_failed:"Delivery failed",cancel_unshipped:"Cancelled",return_inspected:"Return received and inspected",return_restock:"Return restored to stock"};
+const labels:Record<string,string>={paid:"Paid",cancelled_refunded:"Cancelled · full refund confirmed",awaiting_payment:"Awaiting payment",expired:"Payment hold expired",refund_due:"Refund due",dispatch:"Dispatched",delivery:"Delivered",delivery_failed:"Delivery failed",cancel_unshipped:"Cancelled",return_inspected:"Return received and inspected",return_restock:"Return restored to stock"};
 export default async function PhysicalOrders({admin,query}:{admin:boolean;query:OrderQuery}) {
  const path=admin?"/admin/orders":"/portal/orders";
  if(admin) await requireAdmin();else if((await requirePortal()).account.account_type!=="buyer") redirect("/portal");
@@ -38,7 +38,7 @@ export default async function PhysicalOrders({admin,query}:{admin:boolean;query:
     {order.paid && <p>Payment receipt · {peso(order.amount)} received {time(order.paid)}</p>}
     {order.state==="awaiting_payment" && <p>Stock held until {time(order.expires)}.</p>}
     {!admin && order.state==="awaiting_payment" && payMongoCheckoutReady() && <form action={continuePayment}><input type="hidden" name="order" value={order.id}/><SubmitButton pendingLabel="Opening payment…">Continue payment</SubmitButton></form>}
-    {order.address && <p>Deliver to {order.address.recipient}<br/>{order.address.street}, {order.address.municipality} {order.address.postal}</p>}
+    {order.state!=="cancelled_refunded" && order.address && <p>Deliver to {order.address.recipient}<br/>{order.address.street}, {order.address.municipality} {order.address.postal}</p>}
    </section>
    {paymentCases?.error && <p role="alert">Payment case details could not be loaded.</p>}
    {cases.length>0 && <section className="sr-card"><h2>Payment cases</h2>{cases.map((c,i)=><p key={i}>{c.refunded>=c.amount?"Refund confirmed":c.outcome==="needs_reconciliation"?"Payment needs reconciliation":"Refund due"} · {c.currency==="PHP"?peso(c.amount):c.currency+" payment"} · {time(c.at)}</p>)}</section>}
