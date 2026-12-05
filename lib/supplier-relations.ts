@@ -2,7 +2,7 @@ import {notFound,redirect} from "next/navigation";
 import {createClient} from "@/lib/supabase/server";
 import {createAdminClient} from "@/lib/supabase/admin";
 import {requireAdmin} from "@/lib/auth/authorization";
-import {invitationTypes,isSupplier} from "@/lib/portal/config";
+import {customerType,invitationTypes,isSupplier} from "@/lib/portal/config";
 
 export const isUuid=(v:string)=>/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(v);
 export type Relationship={
@@ -20,8 +20,10 @@ export async function requireSupplierIdentity(){
  const db=await createClient();
  const {data:{user},error}=await db.auth.getUser();
  if(error||!user?.email_confirmed_at)redirect("/login");
- const {data:staff}=await db.from("staff_roles").select("role").eq("user_id",user.id).maybeSingle();
+ const {data:staff,error:staffError}=await db.from("staff_roles").select("role").eq("user_id",user.id).maybeSingle();
+ if(staffError)redirect("/login?error=configuration");
  if(staff?.role==="dept_admin")redirect("/admin");
+ if(staff)redirect("/login?error=unauthorized");
  const {data:account,error:aError}=await db.from("portal_accounts")
   .select("user_id,account_type,display_name,status").eq("user_id",user.id).maybeSingle();
  if(aError||!account)redirect("/login?error=unauthorized");
@@ -30,6 +32,8 @@ export async function requireSupplierIdentity(){
   .select("id,user_id,supplier_type,invited_email,status,requested_email,created_at,updated_at,accepted_at,last_message_at,last_sender_kind,admin_read_at,supplier_read_at")
   .eq("user_id",user.id).maybeSingle();
  if(rError)redirect("/login?error=configuration");
+ if(!isSupplier(account.account_type)&&account.account_type!==customerType)redirect("/login?error=unauthorized");
+ if(isSupplier(account.account_type)&&relationship&&relationship.supplier_type!==account.account_type)redirect("/login?error=unauthorized");
  const retainsCustomerAccess=!isSupplier(account.account_type);
  const type=retainsCustomerAccess?relationship?.supplier_type??"":account.account_type;
  if(!isSupplier(type) || (!relationship&&!invitationTypes.includes(type)))redirect("/portal");
