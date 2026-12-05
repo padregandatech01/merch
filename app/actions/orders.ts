@@ -3,28 +3,28 @@
 import {redirect} from "next/navigation";
 import {revalidatePath} from "next/cache";
 import {requirePortal} from "@/lib/auth/authorization";
-import {payMongoCheckoutReady,startPayMongoCheckout} from "@/lib/payments/paymongo";
+import {checkoutReady,startCheckout,selectedPaymentProvider} from "@/lib/payments/checkout";
 
 export type Quote = {quote_id:string;items_centavos:number;delivery_centavos:number;amount_centavos:number;carrier:string;recipient:string;street:string;municipality:string;postal_code:string};
 type Review = {quote?:Quote;message?:string};
 export async function reviewDelivery(_previous: Review,form:FormData):Promise<Review> {
   const {db}=await requirePortal();
-  if(!payMongoCheckoutReady()) return {message:"Online checkout is unavailable."};
+  if(!checkoutReady()) return {message:"Online checkout is unavailable."};
   const {data,error}=await db.rpc("merch_review_checkout",{p_postal:form.get("postal"),p_recipient:form.get("recipient"),p_street:form.get("street"),p_revision:Number(form.get("revision"))});
   if(error || !data) return {message:"We could not quote this bag and destination. Check the address and current items in your bag."};
   return {quote:data};
 }
 async function paymentUrl(orderId:string) {
   const {db}=await requirePortal();
-  if(!payMongoCheckoutReady()) return null;
+  if(!checkoutReady()) return null;
   const {data,error}=await db.rpc("merch_checkout_payment",{p_order:orderId});
-  if(error || data?.order_id!==orderId || data.provider!=="paymongo" || data.currency!=="PHP") return null;
-  try {return (await startPayMongoCheckout({orderId,amountCentavos:data.amount_centavos,label:"Merchandise order",returnPath:"/portal/orders"})).checkoutUrl;}
+  if(error || data?.order_id!==orderId || data.provider!==selectedPaymentProvider() || data.currency!=="PHP") return null;
+  try {return (await startCheckout({orderId,amountCentavos:data.amount_centavos,label:"Merchandise order",returnPath:"/portal/orders"})).checkoutUrl;}
   catch {return null;}
 }
 export async function placeOrder(form:FormData) {
   const {db}=await requirePortal();
-  if(!payMongoCheckoutReady()) redirect("/portal/checkout?issue=unavailable");
+  if(!checkoutReady()) redirect("/portal/checkout?issue=unavailable");
   const {data,error}=await db.rpc("merch_confirm_checkout",{p_quote:form.get("quote")});
   if(error || !data?.order_id) redirect("/portal/checkout?issue=review");
   revalidatePath("/portal/bag");revalidatePath("/portal/orders");
