@@ -20,7 +20,7 @@ export default function SupplierConversation({relation,thread,viewer,baseUrl}:{
     <SubmitButton label="Mark as read" pendingLabel="Updating..."/></form>}
   </div>
   {thread.error&&<p className="sr-alert" role="alert">{thread.error}</p>}
-  <div id={"supplier-timeline-"+relation.id} className="sr-messages" role="log" aria-label="Supplier conversation">
+  <div id={"supplier-timeline-"+relation.id} className="sr-messages" tabIndex={0} role="log" aria-label="Supplier conversation">
    {thread.messages.map(m=>m.sender_kind==="system"?<div key={m.id} className="sr-system-notice">
      <span>{m.body}</span><time dateTime={m.created_at}>{new Date(m.created_at).toLocaleString("en-PH",{dateStyle:"medium",timeStyle:"short",timeZone:"Asia/Manila"})}</time>
     </div>:<article key={m.id} className={"sr-bubble "+(m.sender_kind===viewer?"sr-mine":"sr-theirs")}>
