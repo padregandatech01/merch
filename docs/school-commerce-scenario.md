@@ -1,0 +1,3 @@
+# Classroom commerce
+
+Existing production school database: North Pier Art Print [SCHOOL DEMO], 24 simulated units received against original supplier delivery, 2 paid/dispatched/delivered through normal stock/fulfillment functions; 22 remain. School-only quote, explicitly internal provider school-demo, no external payment. Classroom checkout RPC checks tagged confirmed buyer, ownership, quote provider/warehouse and SKU scope; replay tested in rolled-back transaction. Fixed ambiguous SQL aliases in fulfillment. No physical stock or shipment asserted. Temporary acceptance/finance/warehouse delegation revoked. Do not use these rows as actual financial evidence.

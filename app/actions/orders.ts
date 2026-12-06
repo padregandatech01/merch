@@ -9,8 +9,9 @@ export type Quote = {quote_id:string;items_centavos:number;delivery_centavos:num
 type Review = {quote?:Quote;message?:string};
 export async function reviewDelivery(_previous: Review,form:FormData):Promise<Review> {
   const {db}=await requirePortal();
-  if(!checkoutReady()) return {message:"Online checkout is unavailable."};
-  const {data,error}=await db.rpc("merch_review_checkout_for_provider",{p_provider:selectedPaymentProvider(),p_postal:form.get("postal"),p_recipient:form.get("recipient"),p_street:form.get("street"),p_revision:Number(form.get("revision"))});
+  const school=form.get("school")==="yes";
+  if(!school&&!checkoutReady()) return {message:"Online checkout is unavailable."};
+  const {data,error}=await db.rpc("merch_review_checkout_for_provider",{p_provider:school?"school-demo":selectedPaymentProvider(),p_postal:school?"0000":form.get("postal"),p_recipient:school?"Classroom buyer":form.get("recipient"),p_street:school?"Classroom simulation only":form.get("street"),p_revision:Number(form.get("revision"))});
   if(error || !data) return {message:"We could not quote this bag and destination. Check the address and current items in your bag."};
   return {quote:data};
 }
@@ -24,10 +25,12 @@ async function paymentUrl(orderId:string) {
 }
 export async function placeOrder(form:FormData) {
   const {db}=await requirePortal();
-  if(!checkoutReady()) redirect("/portal/checkout?issue=unavailable");
-  const {data,error}=await db.rpc("merch_confirm_checkout",{p_quote:form.get("quote")});
+  const school=form.get("school")==="yes";
+  if(!school&&!checkoutReady()) redirect("/portal/checkout?issue=unavailable");
+  const {data,error}=await db.rpc(school?"merch_school_confirm_checkout":"merch_confirm_checkout",{p_quote:form.get("quote")});
   if(error || !data?.order_id) redirect("/portal/checkout?issue=review");
   revalidatePath("/portal/bag");revalidatePath("/portal/orders");
+  if(school) redirect("/portal/orders?id="+data.order_id);
   const url=await paymentUrl(data.order_id);
   redirect(url ?? "/portal/orders?id="+data.order_id+"&issue=payment");
 }
