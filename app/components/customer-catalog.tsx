@@ -1,6 +1,7 @@
 import {LocalPortalChrome,PortalContentOnly} from "@/app/components/portal-chrome";
 import WorkspaceSwitch from "./workspace-switch";
 import CustomerActivity from "./customer-activity";
+import SchoolSamples from "./school-samples";
 import {checkoutReady} from "@/lib/payments/checkout";
 import SubmitButton from "@/app/components/feedback/submit-button";
 import { createClient } from "@/lib/supabase/server";
@@ -45,6 +46,7 @@ export default async function CustomerCatalog({ id, displayName, query, page, ba
     
     </nav></LocalPortalChrome>
     <PortalContentOnly>{!cart.error&&Array.isArray(cart.data?.lines)&&<p className="sr-note">{cart.data.lines.length} distinct {cart.data.lines.length===1?"item":"items"} in your bag</p>}</PortalContentOnly>
+    {!bagView&&current===1&&<SchoolSamples search={search}/>}
     <section className="sr-card" aria-label={bagView ? "Bag contents" : "Products"}>
       {!bagView && <><h2 id="browse">{catalogConfig.label}</h2>
       <Form action="/portal" className="sr-filter">

@@ -1,0 +1,3 @@
+# School demo customer sample
+
+Migration 20261206062219 installed. Existing demo-only customer accounts see an original, noncommercial sample linked to the exact submitted revision 3. North Pier Art Print is an original vector artwork concept, not an inspected physical lot. No payment, inventory, entitlement, viewing/reading engagement or signed report created. Source revisions are checked at read time, changed/withdrawn previews disappear, non-demo or noncustomer accounts are denied. No separate environment. Normal commercial release remains gated; storage/media/stock evidence and authorized publication still required.
