@@ -37,7 +37,7 @@ export function cube(raw:unknown,months:string[],dept:Dept){
 export function group(month:string,level:string){
  return level==="year"?month.slice(0,4):level==="quarter"?month.slice(0,4)+" Q"+Math.ceil(Number(month.slice(5,7))/3):month.slice(0,7);
 }
-export function value(source:ReturnType<typeof cube>,dept:Dept,months:string[],metric:string,member="",format=""){
+export function amount(source:ReturnType<typeof cube>,dept:Dept,months:string[],metric:string,member="",format=""){
  if(!months.length||new Set(months).size!==months.length||!Object.hasOwn(config[dept].metrics,metric)||(format&&!(dept==="manga"&&["digital","print"].includes(format)))||(member&&!source.members.has(member)))return "Unavailable";
  const selected=metric==="month_end_active"?[...months].sort().slice(-1):months;
  let sum=BigInt(0);
@@ -49,6 +49,28 @@ export function value(source:ReturnType<typeof cube>,dept:Dept,months:string[],m
   if(metric==="month_end_active"&&p.status==="released"&&!rows.length)return "Unavailable";
   for(const r of rows){const n=integer(r[metric]);if(n===null||(n<BigInt(0)&&!["recognized_net_sales_centavos","matched_cogs_centavos","gross_margin_centavos"].includes(metric)))return "Unavailable";sum+=n;}
  }
+ return sum;
+}
+export function formatAmount(sum:bigint,metric:string){
  if(metric.endsWith("_centavos")){const a=sum<BigInt(0)?-sum:sum;return (sum<BigInt(0)?"−₱":"₱")+(a/BigInt(100)).toLocaleString("en-PH")+"."+(a%BigInt(100)).toString().padStart(2,"0");}
  return sum.toLocaleString("en-PH");
+}
+
+export function value(source:ReturnType<typeof cube>,dept:Dept,months:string[],metric:string,member="",format=""){
+ const n=amount(source,dept,months,metric,member,format);return typeof n==="bigint"?formatAmount(n,metric):n;
+}
+export function contributors(source:ReturnType<typeof cube>,dept:Dept,months:string[],metric:string,member="",format=""){
+ const [previous,current]=months.slice(-2);
+ if(!previous||!current||metric==="month_end_active"||new Date(current+"T00:00:00Z").getTime()!==Date.UTC(Number(previous.slice(0,4)),Number(previous.slice(5,7)),1))return null;
+ const before=amount(source,dept,[previous],metric,member,format),after=amount(source,dept,[current],metric,member,format);
+ if(typeof before!=="bigint"||typeof after!=="bigint")return null;
+ const ids=new Set<string>();
+ for(const month of [previous,current])for(const r of source.index.get(month)?.rows??[])if((!member||r[config[dept].id]===member)&&(!format||r.format===format))ids.add(r[config[dept].id] as string);
+ const rows:{id:string;before:bigint;after:bigint;delta:bigint}[]=[];
+ for(const id of ids){const a=amount(source,dept,[previous],metric,id,format),b=amount(source,dept,[current],metric,id,format);if(typeof a!=="bigint"||typeof b!=="bigint")return null;rows.push({id,before:a,after:b,delta:b-a});}
+ const total=after-before;if(rows.reduce((s,r)=>s+r.delta,BigInt(0))!==total)return null;
+ const abs=(v:bigint)=>v<BigInt(0)?-v:v;
+ const changed=rows.filter(r=>r.delta!==BigInt(0)).sort((a,b)=>abs(a.delta)>abs(b.delta)?-1:abs(a.delta)<abs(b.delta)?1:a.id.localeCompare(b.id));
+ const top=changed.slice(0,5),other=changed.slice(5).reduce((s,r)=>s+r.delta,BigInt(0));
+ return {previous,current,before,after,total,top,other,otherCount:Math.max(0,changed.length-5)};
 }
