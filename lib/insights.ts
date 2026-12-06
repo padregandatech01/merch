@@ -33,3 +33,5 @@ export function coveredHistory(months:string[], rows:unknown):Month[]{
   return {...meta,value:consistent?n:null,status:consistent?(n===0?"verified_empty":"verified"):"invalid"};
  });
 }
+
+export function historyBars(history: Month[]) { const max=Math.max(1,...history.flatMap(h=>valid(h.value)?[h.value]:[]));return history.map(h=>({month:h.month,percent:valid(h.value)?h.value/max*100:null})); }
