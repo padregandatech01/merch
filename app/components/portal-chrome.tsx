@@ -1,4 +1,6 @@
 "use client";
+import SwitchAccountLink from "@/app/components/switch-account-link";
+
 import {createContext,useContext,useEffect,useRef,type ReactNode} from "react";
 import {usePathname,useSearchParams} from "next/navigation";
 import Link from "./workspace-link";
@@ -26,7 +28,7 @@ export default function PortalChrome({children,identity}:{children:ReactNode;ide
   <header className="pc-header"><div className="pc-top">
    <Link className="pc-brand" href={mode==="supplier"?"/portal/supplier/overview":"/portal"}>Loxada Merch</Link>
    <details ref={accountMenu} className="pc-account"><summary><span className="pc-person">{identity.displayName}</span><span className="pc-role">{accountLabels[role]??"Account"}</span></summary>
-    <div className="pc-menu"><strong>{identity.displayName}</strong><small>{accountLabels[role]??"Account"}</small>{switchTo&&<Link href={switchTo}>{switchTo==="/portal"?"Switch to customer account":switchTo==="/invitation"?"Supplier invitation":"Switch to supplier account"}</Link>}<form action={signOut}><SubmitButton pendingLabel="Signing out…">Sign out</SubmitButton></form></div>
+    <div className="pc-menu"><strong>{identity.displayName}</strong><small>{accountLabels[role]??"Account"}</small>{switchTo&&<Link href={switchTo}>{switchTo==="/portal"?"Switch to customer account":switchTo==="/invitation"?"Supplier invitation":"Switch to supplier account"}</Link>}<SwitchAccountLink/><form action={signOut}><SubmitButton pendingLabel="Signing out…">Sign out</SubmitButton></form></div>
    </details></div>
    <nav className="pc-nav" aria-label={mode==="supplier"?"Supplier workspace":"Customer workspace"}>{primary.map(item)}{mode==="supplier"&&supplier.secondary.length>0&&<details ref={businessMenu} className="pc-business" data-active={supplier.secondary.some(x=>activePortalPath(path,x.href,mode))}><summary>Procurement &amp; finance</summary><div className="pc-menu">{supplier.secondary.map(item)}</div></details>}</nav>
   </header>

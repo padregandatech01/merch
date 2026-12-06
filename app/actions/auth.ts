@@ -59,3 +59,14 @@ export async function signOut() {
  }
  redirect("/login");
 }
+
+// End only this browser session and reuse normal role-checked login.
+export async function switchAccount(formData:FormData){
+ const email=formData.get("email"),password=formData.get("password");
+ if(typeof email!=="string"||!email.trim()||email.length>254||typeof password!=="string"||!password||password.length>1024)redirect("/switch-account?error=invalid");
+ if(!process.env.NEXT_PUBLIC_SUPABASE_URL||!process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY)redirect("/switch-account?error=configuration");
+ const db=await createClient();
+ const {data:{user}}=await db.auth.getUser();
+ if(user){const {error}=await db.auth.signOut({scope:"local"});if(error)redirect("/switch-account?error=session");}
+ return signIn(formData);
+}
