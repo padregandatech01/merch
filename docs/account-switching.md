@@ -1,3 +1,3 @@
-# Account switching
+# Remembered account switching
 
-Added Switch account to shared signed-in shells. Dedicated credential screen with cancellation before local session termination; existing password authentication and role checks remain authoritative. Invalid credentials use existing login flow. No additional stored sessions, passwords, or identity bypass. Other browser devices remain signed in. Sign out unchanged. Browser retest pending.
+Explicit trusted-device addition; maximum five identities including current (four inactive). Inactive refresh credentials kept only in host-only Secure HttpOnly SameSite Strict cookies for 24 hours; no passwords or access tokens stored separately. Each one-tap restore refreshes through Supabase, verifies matching user, confirmation and existing role routing before replacing active SSR session. Sign out clears remembered slots; Remove revokes local inactive session when possible. Expired/revoked accounts require sign-in. Independent sites and one active identity per browser origin; no role bypass. Browser acceptance required.

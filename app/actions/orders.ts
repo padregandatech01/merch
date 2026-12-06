@@ -57,3 +57,5 @@ export async function saveFulfillment(form: FormData) {
  revalidatePath("/admin/orders");
  redirect("/admin/orders?id="+encodeURIComponent(id)+(error?"&issue=work":"&notice=saved"));
 }
+
+export async function advanceSchoolFulfillment(form:FormData){const {requireAdmin}=await import("@/lib/auth/authorization");await requireAdmin();const {createClient}=await import("@/lib/supabase/server");const db=await createClient();const id=String(form.get("order"));const {data,error}=await db.rpc("merch_school_advance",{p_order:id,p_allocation:form.get("allocation"),p_kind:form.get("kind"),p_parent:form.get("parent")||null});revalidatePath("/admin/orders");revalidatePath("/portal/orders");redirect("/admin/orders?id="+encodeURIComponent(id)+(error||data!=="recorded"?"&issue=work":"&notice=saved"));}
