@@ -1,0 +1,3 @@
+# North Pier sample proof
+
+Original vector design reused from the existing classroom North Pier preview. The standalone SVG has declared 210 mm × 297 mm A4 size and preserves the original drawing within the page. It contains no external assets or executable script. Digital proof review only: paper finish, color reproduction on paper, packaging, physical damage, manufacturing tolerances, and actual shipment cannot be established from a vector file. No external manufacturer or physical receipt is asserted. Any recorded sample acceptance is an explicit classroom simulation, not a verified physical inspection. The sample amount (PHP 120) was a classroom allocation from the simulated PHP 2,880 quotation.
