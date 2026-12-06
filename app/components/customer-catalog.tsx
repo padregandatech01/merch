@@ -6,6 +6,7 @@ import {checkoutReady} from "@/lib/payments/checkout";
 import SubmitButton from "@/app/components/feedback/submit-button";
 import { createClient } from "@/lib/supabase/server";
 import CustomerBag from "./customer-bag";
+import CatalogRetry from "./catalog-retry";
 import Form from "next/form";
 import Link from "next/link";
 import { signOut } from "@/app/actions/auth";
@@ -46,7 +47,6 @@ export default async function CustomerCatalog({ id, displayName, query, page, ba
     
     </nav></LocalPortalChrome>
     <PortalContentOnly>{!cart.error&&Array.isArray(cart.data?.lines)&&<p className="sr-note">{cart.data.lines.length} distinct {cart.data.lines.length===1?"item":"items"} in your bag</p>}</PortalContentOnly>
-    {!bagView&&current===1&&<SchoolSamples search={search}/>}
     <section className="sr-card" aria-label={bagView ? "Bag contents" : "Products"}>
       {!bagView && <><h2 id="browse">{catalogConfig.label}</h2>
       <Form action="/portal" className="sr-filter">
@@ -54,7 +54,7 @@ export default async function CustomerCatalog({ id, displayName, query, page, ba
         <button type="submit">Search</button>
         {search ? <Link className="sr-link" href="/portal">Clear search</Link> : null}
       </Form>
-      {!data ? <p className="sr-alert" role="status">{catalogConfig.error}</p>
+      {!data ? <div className="sr-alert" role="status"><p>{catalogConfig.error}</p><CatalogRetry/></div>
         : !items.length ? <p role="status">{current > 1 ? "There are no more results." : search ? "No matching results." : catalogConfig.empty}</p> : null}</>}
       <CustomerBag bagView={bagView} items={items} cart={cart.error ? null : cart.data} user={id} />
       {bagView && cart.data?.lines?.length > 0 && ((checkoutReady()||!!cart.data?.lines?.length&&cart.data.lines.every((line:{title?:string})=>line.title?.endsWith("[SCHOOL DEMO]")))? <Link className="retail-checkout-action" href="/portal/checkout">Continue to checkout</Link> : <p className="sr-note">Online checkout is currently unavailable.</p>)}
@@ -63,6 +63,6 @@ export default async function CustomerCatalog({ id, displayName, query, page, ba
         <span>Page {current}</span>
         {canAdvance ? <Link href={pageHref(current + 1)}>Next</Link> : null}
       </nav> : null}
-    </section>{!bagView&&<CustomerActivity/>}
+    </section>{!bagView&&current===1&&<SchoolSamples search={search}/>}{!bagView&&<CustomerActivity/>}
   </main>;
 }

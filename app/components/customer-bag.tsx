@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { changeCart } from "@/app/actions/cart";
 import { useState, useTransition, useSyncExternalStore } from "react";
+import {useRouter} from "next/navigation";
 
 type Item = { id: string; title: string; label: string; price?: number; available?: number };
 type Saved = { id: string; title: string; price: number; quantity: number };
@@ -33,6 +34,7 @@ export default function CustomerBag({ user, items, cart, bagView }: {
   bagView: boolean; user: string; items: Item[]; cart: {revision: number; lines: Saved[]} | null;
 }) {
   const [pending, start] = useTransition();
+  const router=useRouter();
   const [message, setMessage] = useState("");
   const key = "loxada-merch-bag:" + user;
   const read = () => {
@@ -44,18 +46,18 @@ export default function CustomerBag({ user, items, cart, bagView }: {
   const subtotalLabel = "₱"+(subtotal/BigInt(100)).toLocaleString("en-PH")+"."+String(subtotal%BigInt(100)).padStart(2,"0");
   function change(item: Item, quantity: number) {
     if (!cart) return;
-    start(async () => setMessage(await changeCart(item.id, quantity, item.price ?? 0, cart.revision)));
+    start(async () => {setMessage(await changeCart(item.id, quantity, item.price ?? 0, cart.revision));router.refresh();});
   }
 
   return <>
     {!bagView && items.length ? <ul className="sr-list retail-products">{items.map(item => {
       const quantity = saved.find(line => line.id === item.id)?.quantity ?? 0;
       return <li className="sr-list-item" key={item.id}>
-        <div><strong>{item.title}</strong><small>{item.label}</small>{Number.isSafeInteger(item.price)&&<b className="retail-price">{peso.format(item.price!/100)}</b>}</div>
+        <div><strong>{item.title}</strong><small>{item.label}</small><small>{Number.isSafeInteger(item.available)?`${item.available} available`:"Availability unavailable"}{quantity>0?` · ${quantity} in your bag`:""}</small>{Number.isSafeInteger(item.price)&&<b className="retail-price">{peso.format(item.price!/100)}</b>}</div>
         <button disabled={!cart || pending || !Number.isSafeInteger(item.price) || quantity >= (item.available ?? 0)} onClick={() => change(item, quantity + 1)}>Add to bag<span className="sr-only"> {item.title}</span></button>
       </li>;
     })}</ul> : null}
-    {!bagView && message && <p role="status">{message}</p>}
+    {!bagView && message && <p role="status">{message} {saved.length>0&&<Link href="/portal/bag">View bag ({saved.reduce((n,l)=>n+l.quantity,0)})</Link>}</p>}
     {bagView && <div className="retail-bag">
 
       <p role="status">{message || (cart ? "Saved to your buyer account." : "Your bag is unavailable.")}</p>
