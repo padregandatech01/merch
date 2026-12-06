@@ -1,0 +1,3 @@
+# Reviewed outcome snapshots
+
+Migration 20261206054414 installed. Fixed 30 completed Manila days, case-linked observation and immutable SHA-256 snapshot. Confirmed admin prepares; independent named outcomes delegate reviews exact still-current source values and records coverage, reconciliation and disclosure references, bounded expiry. Withdrawal and stale-source detection prevent current-use claims. No automatic permission assignment, no direct table access, no HQ transmission or financial authorization. Latest 12 snapshots per case shown. Negative access checks passed; no actual linked outputs/snapshots exist, so positive review is unverified. Next: signed HQ transfer and objective comparison.
