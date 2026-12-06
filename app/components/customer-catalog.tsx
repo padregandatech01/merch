@@ -57,7 +57,7 @@ export default async function CustomerCatalog({ id, displayName, query, page, ba
       {!data ? <p className="sr-alert" role="status">{catalogConfig.error}</p>
         : !items.length ? <p role="status">{current > 1 ? "There are no more results." : search ? "No matching results." : catalogConfig.empty}</p> : null}</>}
       <CustomerBag bagView={bagView} items={items} cart={cart.error ? null : cart.data} user={id} />
-      {bagView && cart.data?.lines?.length > 0 && ((checkoutReady()||!!cart?.lines?.length&&cart.lines.every((line:{title?:string})=>line.title?.endsWith("[SCHOOL DEMO]")))? <Link className="retail-checkout-action" href="/portal/checkout">Continue to checkout</Link> : <p className="sr-note">Online checkout is currently unavailable.</p>)}
+      {bagView && cart.data?.lines?.length > 0 && ((checkoutReady()||!!cart.data?.lines?.length&&cart.data.lines.every((line:{title?:string})=>line.title?.endsWith("[SCHOOL DEMO]")))? <Link className="retail-checkout-action" href="/portal/checkout">Continue to checkout</Link> : <p className="sr-note">Online checkout is currently unavailable.</p>)}
       {data && (current > 1 || canAdvance) ? <nav className="sr-pages" aria-label="Catalog pages">
         {current > 1 ? <Link href={pageHref(current - 1)}>Previous</Link> : null}
         <span>Page {current}</span>

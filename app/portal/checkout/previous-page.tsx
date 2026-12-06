@@ -8,7 +8,7 @@ export default async function CheckoutPage({searchParams}:{searchParams:Promise<
  const {account,db,user}=await requirePortal();if(account.account_type!=="buyer") redirect("/portal");
  const {issue}=await searchParams;
  const {data,error}=await db.rpc("merch_buyer_cart");
- const school=user.app_metadata?.loxada_demo===true&&Array.isArray(data?.lines)&&data.lines.length>0&&data.lines.every((line:{title?:string})=>line.title?.endsWith("[SCHOOL DEMO]"));
+ const school=String(user.app_metadata?.loxada_demo)==="true"&&Array.isArray(data?.lines)&&data.lines.length>0&&data.lines.every((line:{title?:string})=>line.title?.endsWith("[SCHOOL DEMO]"));
  return <main className="sr-shell sp-panel retail-checkout" data-dept="merch"><Link className="sr-link" href="/portal/bag">Back to bag</Link>
   <header className="sr-top"><h1>Checkout</h1></header><section className="sr-card">
   {issue==="review" && <p role="alert">Your review expired or the stock or price changed. Review your bag and request a new total.</p>}
