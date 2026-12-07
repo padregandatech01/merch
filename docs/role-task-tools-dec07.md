@@ -1,0 +1,2 @@
+# Role task tools
+Buyer: choose several units in one shop action; undo bag removal only through existing authoritative stock/price/revision validation; account-keyed bag component. Search history up to eight terms scoped to account on this browser, clearable. Wholesaler/manufacturer: current-page search/status filtering, continue draft/review, required-detail completion hints; existing validation remains authoritative. No new permission, payment or stock rules. Authenticated interaction testing pending.

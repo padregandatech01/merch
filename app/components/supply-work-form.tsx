@@ -1,6 +1,6 @@
 "use client";
 
-import { useActionState } from "react";
+import { useActionState,useState } from "react";
 import { saveSupplyWork } from "@/app/actions/supply-work";
 import { displayValue, type SupplyProfile, type Values } from "@/lib/portal/supply-model";
 
@@ -15,7 +15,9 @@ export default function SupplyForm({ profile, item, invitation, revision, title,
 }) {
   const [result, action, saving] = useActionState(saveSupplyWork, { error: "" });
 
-  return <form className="sp-form" action={action} key={result.reset}>
+  const required=profile.fields.filter(f=>f.required);
+  const [missing,setMissing]=useState(()=>required.filter(f=>!displayValue(f,values[f.key]).trim()).map(f=>f.label));
+  return <form className="sp-form" action={action} key={result.reset} onChange={e=>{const data=new FormData(e.currentTarget);setMissing(required.filter(f=>!String(data.get(f.key)??"").trim()).map(f=>f.label));}}>
     <input type="hidden" name="item" value={item} />
     <input type="hidden" name="invitation" value={invitation ?? ""} />
     <input type="hidden" name="expected" value={revision} />
@@ -36,6 +38,7 @@ export default function SupplyForm({ profile, item, invitation, revision, title,
               : <input name={field.key} type={field.type === "date" ? "date" : "text"} maxLength={field.maxLength} defaultValue={value} />}
       </label>;
     })}
+    {required.length>0&&<p role="status">{required.length-missing.length} of {required.length} required details entered. {missing.length?"Still needed: "+missing.join(", "):"Ready for validation when you submit."}</p>}
     <div className="sr-actions">
       <button name="intent" value="draft" disabled={saving}>{saving ? "Saving…" : "Save draft"}</button>
       {canSubmit ? <button name="intent" value="submit" disabled={saving}>Submit for review</button> : null}

@@ -3,6 +3,7 @@ import Link from "next/link";
 import { redirect } from "next/navigation";
 import SupplierPanelHeader from "@/app/components/supplier-panel-header";
 import SupplyForm from "@/app/components/supply-work-form";
+import SupplyRecordList from "@/app/components/supply-record-list";
 import { requireSupplierPortal } from "@/lib/auth/authorization";
 import { departmentId, supplierWorkPanelName } from "@/lib/portal/config";
 import { displayValue, formatReceiptDate, integer, optionalId, supplyLabel, type SupplyRead } from "@/lib/portal/supply-model";
@@ -45,7 +46,7 @@ export default async function SupplierWorkPage({ searchParams }: { searchParams:
         <Link href={panel + "?view=activity"} aria-current={later ? "page" : undefined}>{profile.nextTab}</Link>
       </nav>
       {later ? <section className="sr-card"><h2>{profile.nextTab}</h2><p>{profile.pending}</p><p><Link className="sr-link" href="/portal/contracts">Open contracts and deliveries</Link> · <Link className="sr-link" href="/portal/settlements">Settlement status</Link></p></section>
-        : !work ? <p className="sr-alert">Supplier work is temporarily unavailable.</p>
+        : !work ? <p role="alert" className="sr-alert">Supplier work is temporarily unavailable. <Link href={panel}>Retry</Link></p>
         : <>
           {notice ? <p role="status" className="sr-alert">{notice}</p> : null}
           {!work.hasApplication ? <section className="sr-card">
@@ -98,10 +99,7 @@ export default async function SupplierWorkPage({ searchParams }: { searchParams:
               </li>)}</ul> : <p>No open invitations. Proposals require a department invitation for an approved brief.</p>}
             </> : null}
             <h3 className="mt-3">Your records</h3>
-            {work.items.length ? <ul className="sr-list">{work.items.slice(0,25).map(entry => <li className="sr-list-item" key={entry.id}>
-              <div><strong>{entry.title}</strong><small>{supplyLabel(entry.state)} · Version {entry.revision} · {formatReceiptDate(entry.updated_at)} PHT</small></div>
-              <Link className="sr-link" href={`${panel}?item=${entry.id}`}>Open record<span className="sr-only"> {entry.title}</span></Link>
-            </li>)}</ul> : <p>You haven’t saved any records yet.</p>}
+            {work.items.length ? <SupplyRecordList items={work.items}/> : <p>You haven’t saved any records yet.</p>}
             {page > 1 || work.items.length > 25 ? <nav className="sr-pages" aria-label="Supplier record pages">
               {page > 1 ? <Link href={panel + "?page=" + (page - 1)}>Previous</Link> : null}
               <span>Page {page}</span>
