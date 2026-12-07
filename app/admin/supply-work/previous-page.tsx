@@ -1,3 +1,4 @@
+import ReviewQueue from "@/app/components/review-queue";
 import Link from "next/link";
 import { qualifySupply, requestSupplyClarification } from "@/app/actions/supply-work";
 import { requireAdmin } from "@/lib/auth/authorization";
@@ -88,10 +89,7 @@ export default async function SupplyReviewPage({ searchParams }: { searchParams:
         </> : <p>This submission version is unavailable.</p>}
       </section> : <section className="sr-card">
         <h2>Submitted versions</h2>
-        {work.submissions.length ? <ul className="sr-list">{work.submissions.slice(0,25).map(item => <li className="sr-list-item" key={item.id + "/" + item.revision}>
-          <div><strong>{item.title}</strong><small>{item.display_name} · {accountLabels[item.supplier_role]} · Version {item.revision} · {formatReceiptDate(item.recorded_at)} PHT</small></div>
-          <Link className="sr-link" href={`${path}?item=${item.id}&version=${item.revision}`}>Open submission<span className="sr-only"> {item.title}</span></Link>
-        </li>)}</ul> : <p>No supply submissions have been received.</p>}
+        {work.submissions.length ? <ReviewQueue items={work.submissions.map(item=>({...item,roleLabel:accountLabels[item.supplier_role]??item.supplier_role}))}/> : <p>No supply submissions have been received.</p>}
       </section>}
     {!id && (page > 1 || (count ?? 0) > 25) ? <nav className="sr-pages" aria-label="Supply review pages">
       {page > 1 ? <Link href={nav + "&page=" + (page - 1)}>Previous</Link> : null}
