@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import {SaveItem} from "./saved-items";
 import { changeCart } from "@/app/actions/cart";
 import { useState, useTransition, useSyncExternalStore } from "react";
 import {useRouter} from "next/navigation";
@@ -57,7 +58,7 @@ export default function CustomerBag({ user, items, cart, bagView }: {
       const remaining=Math.max(0,(item.available??0)-quantity);const add=Math.min(remaining,Math.max(1,quantities[item.id]??1));
       return <li className="sr-list-item" key={item.id}>
         <div><strong>{item.title}</strong><small>{item.label}</small><small>{Number.isSafeInteger(item.available)?`${item.available} available`:"Availability unavailable"}{quantity>0?` · ${quantity} in your bag`:""}</small>{Number.isSafeInteger(item.price)&&<b className="retail-price">{peso.format(item.price!/100)}</b>}</div>
-        <div className="bag-line-actions">{remaining>0&&<label>Qty<input aria-label={"Quantity to add for "+item.title} type="number" min={1} max={remaining} value={add} disabled={pending} onChange={e=>setQuantities(q=>({...q,[item.id]:Math.max(1,Math.min(remaining,Math.floor(Number(e.target.value)||1)))}))}/></label>}<button disabled={!cart || pending || !Number.isSafeInteger(item.price) || add<1} onClick={() => change(item, quantity + add)}>Add {add>1?add+" ":""}to bag<span className="sr-only"> {item.title}</span></button></div>
+        <div className="bag-line-actions"><SaveItem account={user} kind="product" id={item.id} title={item.title} label={item.label} query={item.title.replace(/\s*\[SCHOOL DEMO\]$/,"")}/>{remaining>0&&<label>Qty<input aria-label={"Quantity to add for "+item.title} type="number" min={1} max={remaining} value={add} disabled={pending} onChange={e=>setQuantities(q=>({...q,[item.id]:Math.max(1,Math.min(remaining,Math.floor(Number(e.target.value)||1)))}))}/></label>}<button disabled={!cart || pending || !Number.isSafeInteger(item.price) || add<1} onClick={() => change(item, quantity + add)}>Add {add>1?add+" ":""}to bag<span className="sr-only"> {item.title}</span></button></div>
       </li>;
     })}</ul> : null}
     {!bagView && message && <p role="status">{message} {saved.length>0&&<Link href="/portal/bag">View bag ({saved.reduce((n,l)=>n+l.quantity,0)})</Link>}</p>}
