@@ -6,7 +6,7 @@ import {useEffect,useRef,useState,useTransition} from "react";
 import {ArrowLeft,ArrowRight,ImageOff,Package,Search,ShoppingBag,UserRound,X} from "lucide-react";
 
 export type Offer = {id:string;title:string;label:string;price:number|null;demo?:boolean};
-export type Catalog = {items:Offer[];categories:string[];total:number};
+export type Catalog = {items:Offer[];categories:string[];categoryCounts?:Record<string,number>;total:number};
 export type Filters = {q:string;category:string;sort:string;page:number};
 const money = new Intl.NumberFormat("en-PH",{style:"currency",currency:"PHP"});
 function url(f:Filters) {
@@ -74,7 +74,7 @@ export default function Storefront({filters,catalog}:{filters:Filters;catalog:Ca
    <form className="rounded-xl border border-[#c8cec5] bg-[#fffef8] p-3 sm:p-4" onSubmit={e=>{e.preventDefault();navigate({...latest.current,page:1});}} role="search" aria-label="Filter merchandise">
     <div className="grid min-w-0 gap-3 md:grid-cols-[minmax(0,2fr)_minmax(0,1fr)_minmax(0,1fr)]">
      <div className="min-w-0"><label htmlFor="merch-search" className="mb-1.5 block text-sm font-semibold">Search products</label><div className="relative"><Search className="pointer-events-none absolute left-3 top-3.5 text-[#465c5e]" size={20} aria-hidden="true"/><input id="merch-search" name="q" type="search" placeholder="Search by product or category" maxLength={100} value={draft.q} onChange={e=>change({q:e.target.value},300)} className={field+" pl-10 pr-11"}/>{draft.q&&<button type="button" aria-label="Clear search" onClick={()=>change({q:""})} className={"absolute right-0 top-0 grid h-12 w-11 place-items-center rounded-lg bg-white text-[#465c5e] "+focus}><X size={18}/></button>}</div></div>
-     <div className="min-w-0"><label htmlFor="merch-category" className="mb-1.5 block text-sm font-semibold">Category</label><select id="merch-category" name="category" className={field} value={draft.category} onChange={e=>change({category:e.target.value})}><option value="">All categories</option>{(catalog?.categories??[]).map(c=><option key={c} value={c}>{c}</option>)}{draft.category&&!(catalog?.categories??[]).includes(draft.category)&&<option value={draft.category}>{draft.category}</option>}</select></div>
+     <div className="min-w-0"><label htmlFor="merch-category" className="mb-1.5 block text-sm font-semibold">Category</label><select id="merch-category" name="category" className={field} value={draft.category} onChange={e=>change({category:e.target.value})}><option value="">All categories</option>{(catalog?.categories??[]).map(c=><option key={c} value={c}>{c}{catalog?.categoryCounts?.[c]!==undefined?` (${catalog.categoryCounts[c]})`:""}</option>)}{draft.category&&!(catalog?.categories??[]).includes(draft.category)&&<option value={draft.category}>{draft.category}</option>}</select></div>
      <div className="min-w-0"><label htmlFor="merch-sort" className="mb-1.5 block text-sm font-semibold">Sort by</label><select id="merch-sort" name="sort" className={field} value={draft.sort} onChange={e=>change({sort:e.target.value})}><option value="name">Name: A–Z</option><option value="price-low">Price: low to high</option><option value="price-high">Price: high to low</option></select></div>
     </div>
     {active&&<button type="button" onClick={reset} className={"mt-2 min-h-11 text-sm font-semibold text-[#205852] underline underline-offset-4 "+focus}>Reset all filters</button>}
