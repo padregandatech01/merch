@@ -6,7 +6,7 @@ import SupplyForm from "@/app/components/supply-work-form";
 import { requireSupplierPortal } from "@/lib/auth/authorization";
 import { departmentId, supplierWorkPanelName } from "@/lib/portal/config";
 import { displayValue, formatReceiptDate, integer, optionalId, supplyLabel, type SupplyRead } from "@/lib/portal/supply-model";
-import { profiles } from "@/lib/portal/supply-profiles";
+import { loadSupplyProfile, profiles } from "@/lib/portal/supply-profiles";
 import { createAdminClient } from "@/lib/supabase/admin";
 
 export const metadata = { title: "Supplier work" };
@@ -16,8 +16,9 @@ type Params = Record<string, string | string[] | undefined>;
 export default async function SupplierWorkPage({ searchParams }: { searchParams: Promise<Params> }) {
   const { user, account } = await requireSupplierPortal(true);
   const title = supplierWorkPanelName(account.account_type);
-  const profile = profiles[account.account_type];
-  if (!title || !profile) redirect("/portal");
+  if (!title || !profiles[account.account_type]) redirect("/portal");
+  const profile = await loadSupplyProfile(account.account_type);
+  if (!profile) return <main className="sr-shell sp-panel" data-dept={departmentId}><SupplierPanelHeader current="supply" displayName={account.display_name} accountType={account.account_type} title={title}/><p role="alert">Product categories could not be loaded. <Link className="sr-link" href="/portal/supply">Try again</Link>.</p></main>;
 
   const params = await searchParams;
   const later = params.view === "activity";
