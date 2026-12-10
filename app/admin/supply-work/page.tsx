@@ -72,7 +72,7 @@ export default async function SupplyReviewPage({ searchParams }: { searchParams:
           <p>{profile.receipt} · Version {work.selected.revision} · {formatReceiptDate(work.selected.recordedAt)} PHT</p>
           <p className="sr-note">This submission is the supplier’s version for review.</p>
           <Link className="sr-link" href={"/admin/onboarding/" + work.selected.applicationId}>Open supplier application</Link>
-          <dl className="sr-facts mt-3">{profile.fields.map(field => <div key={field.key}>
+          <dl className="sr-facts mt-3">{profile.fields.filter(field => !field.categories || field.categories.includes(String(work.selected!.fields.category ?? ""))).map(field => <div key={field.key}>
             <dt>{field.label}</dt>
             <dd className="sp-statement">{field.choices?.[String(work.selected!.fields[field.key])]
               ?? (displayValue(field, work.selected!.fields[field.key]) || "Not provided")}</dd>
