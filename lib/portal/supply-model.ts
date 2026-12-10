@@ -5,6 +5,7 @@ export type SupplyField = {
   required: boolean;
   maxLength?: number;
   choices?: Record<string, string>;
+  categories?: string[];
 };
 
 export type SupplyProfile = {
@@ -77,6 +78,10 @@ export function parseFields(profile: SupplyProfile, form: FormData, submit: bool
   const values: Values = {};
   for (const field of profile.fields) {
     const raw = inputText(form.get(field.key));
+    if (field.categories && !field.categories.includes(inputText(form.get("category")))) {
+      if (raw) return { error: `Check ${field.label.toLowerCase()} for the selected category.` };
+      continue;
+    }
     if (!raw) {
       if (submit && field.required) return { error: `Enter ${field.label.toLowerCase()}.` };
       continue;
