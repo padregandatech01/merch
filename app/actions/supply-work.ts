@@ -3,7 +3,7 @@
 import { redirect } from "next/navigation";
 import { requireAdmin, requireSupplierPortal } from "@/lib/auth/authorization";
 import { createAdminClient } from "@/lib/supabase/admin";
-import { profiles } from "@/lib/portal/supply-profiles";
+import { loadSupplyProfile, profiles } from "@/lib/portal/supply-profiles";
 import { inputText, integer, optionalId, parseFields, type SupplyFormState } from "@/lib/portal/supply-model";
 
 const failures: Record<string, string> = {
@@ -19,8 +19,10 @@ const failures: Record<string, string> = {
 
 export async function saveSupplyWork(state: SupplyFormState, form: FormData): Promise<SupplyFormState> {
   const { user, account } = await requireSupplierPortal(true);
-  const profile = profiles[account.account_type];
-  if (!profile) redirect("/portal");
+  const base = profiles[account.account_type];
+  if (!base) redirect("/portal");
+  const profile = await loadSupplyProfile(account.account_type);
+  if (!profile) return {error:"Product categories are temporarily unavailable. Your submission was not saved. Try again.",attempted:Object.fromEntries(["title",...base.fields.map(field=>field.key)].map(key=>[key,inputText(form.get(key)).slice(0,2000)])),reset:(state.reset??0)+1};
   const attempted = Object.fromEntries(["title", ...profile.fields.map(field => field.key)].map(key => [key, inputText(form.get(key)).slice(0, 2000)]));
   const failure = (error: string) => ({ error, attempted, reset: (state.reset ?? 0) + 1 });
   const target = optionalId(form.get("item"));
