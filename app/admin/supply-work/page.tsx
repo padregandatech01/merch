@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { qualifySupply, requestSupplyClarification } from "@/app/actions/supply-work";
+import { createClient } from "@/lib/supabase/server";
 import { requireAdmin } from "@/lib/auth/authorization";
 import { accountLabels, departmentId } from "@/lib/portal/config";
 import { displayValue, formatReceiptDate, inputText, integer, optionalId, type ReviewRead } from "@/lib/portal/supply-model";
@@ -30,6 +31,11 @@ export default async function SupplyReviewPage({ searchParams }: { searchParams:
   const result = await db?.rpc("supplier_work_review_list", { p_staff: staff.id, p_item: id, p_version: version, p_page: page });
   const work: ReviewRead | null = result?.error ? null : result?.data ?? null;
   const profile = work?.selected ? (await loadSupplyProfile(work.selected.supplier_role)) ?? profiles[work.selected.supplier_role] : null;
+  let photoUrl:string|null=null;
+  if(work?.selected?.supplier_role==="wholesaler"){
+    const staffDb=await createClient();const source=await staffDb.rpc("merch_review_supplier_image",{p_item:work.selected.id,p_revision:work.selected.revision});
+    if(!source.error&&typeof source.data==="string"){const signed=await db?.storage.from("merch-product-media").createSignedUrl(source.data,120);photoUrl=signed?.data?.signedUrl??null;}
+  }
   const count = qualification ? work?.supplierApplications.length : work?.submissions.length;
   const nav = path + "?view=" + (qualification ? "qualification" : "submissions");
   const notice = notices[inputText(params.result)];
@@ -77,6 +83,7 @@ export default async function SupplyReviewPage({ searchParams }: { searchParams:
             <dd className="sp-statement">{field.choices?.[String(work.selected!.fields[field.key])]
               ?? (displayValue(field, work.selected!.fields[field.key]) || "Not provided")}</dd>
           </div>)}</dl>
+          {photoUrl&&<figure className="mt-4"><img src={photoUrl} alt="Private supplier product photograph for review" className="max-h-72 max-w-full rounded-lg border object-contain"/><figcaption className="sr-note">Private supplier submission — not publicly approved.</figcaption></figure>}
           {work.selected.feedback ? <p className="sr-alert sp-statement"><strong>Clarification requested.</strong> {work.selected.feedback}</p>
             : work.selected.current ? <form action={requestSupplyClarification} className="sp-form">
               <input type="hidden" name="item" value={work.selected.id} />
