@@ -1,10 +1,11 @@
 import { redirect } from "next/navigation";
 import SupplierPanel from "@/app/components/supplier-panel";
-import CustomerCatalog from "@/app/components/customer-catalog";
+import Storefront from "@/app/shop/storefront";
+import {parseFilters,loadStorefront} from "@/lib/portal/storefront-query";
 import {requirePortal} from "@/lib/auth/authorization";
 import {isSupplier} from "@/lib/portal/config";
 
-export default async function DepartmentPortal({searchParams}:{searchParams:Promise<{error?:string;notice?:string;q?:string;page?:string;view?:string}>}){
+export default async function DepartmentPortal({searchParams}:{searchParams:Promise<{error?:string;notice?:string;q?:string;page?:string;view?:string;category?:string;sort?:string;franchise?:string;min?:string;max?:string;specKey?:string;specValue?:string}>}){
  const identity=await requirePortal();
  const {user,account}=identity;
  const kind=account.account_type;
@@ -15,5 +16,8 @@ export default async function DepartmentPortal({searchParams}:{searchParams:Prom
  }
  const params=await searchParams;
  if(params.view==="bag") redirect("/portal/bag?"+new URLSearchParams({q:params.q ?? "",page:params.page ?? "1"}));
- return <CustomerCatalog id={user.id} displayName={account.display_name} query={params.q} page={params.page} bagView={false} />;
+ if(kind!=="buyer") redirect("/login?error=unauthorized");
+ const filters=parseFilters(params);
+ const [catalog,cart]=await Promise.all([loadStorefront(filters,user.id),identity.db.rpc("merch_buyer_cart")]);
+ return <Storefront filters={filters} catalog={catalog} buyer={{name:account.display_name,cart:cart.error?null:cart.data}}/>;
 }
