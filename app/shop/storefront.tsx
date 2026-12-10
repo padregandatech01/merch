@@ -1,95 +1,58 @@
 "use client";
-
 import Link from "next/link";
 import {useRouter} from "next/navigation";
 import {useEffect,useRef,useState,useTransition} from "react";
-import {ArrowLeft,ArrowRight,ImageOff,Package,Search,UserRound,X} from "lucide-react";
+import {ArrowLeft,ArrowRight,Package,Search,SlidersHorizontal,ShoppingBag,UserRound,X} from "lucide-react";
+import ProductVisual from "@/app/components/product-visual";
+import {changeCart} from "@/app/actions/cart";
+import {signOut} from "@/app/actions/auth";
+import type {Catalog,Filters,Offer} from "@/lib/portal/storefront-query";
 
-export type Offer = {id:string;title:string;label:string;price:number|null;demo?:boolean};
-export type Catalog = {items:Offer[];categories:string[];categoryCounts?:Record<string,number>;total:number};
-export type Filters = {q:string;category:string;sort:string;page:number};
-const money = new Intl.NumberFormat("en-PH",{style:"currency",currency:"PHP"});
-function url(f:Filters) {
- const p = new URLSearchParams();
- if(f.q.trim())p.set("q",f.q.trim());
- if(f.category)p.set("category",f.category);
- if(f.sort!=="name")p.set("sort",f.sort);
- if(f.page>1)p.set("page",String(f.page));
- return "/shop"+(p.size?"?"+p.toString():"");
-}
-const focus = "focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#205852]";
-const field = "h-12 w-full min-w-0 rounded-lg border border-[#a8b6ad] bg-white px-3 text-base text-[#182e30] "+focus;
-const primary = "inline-flex min-h-11 items-center justify-center gap-2 rounded-lg bg-[#205852] px-4 py-2.5 text-sm font-semibold text-white hover:bg-[#17443f] "+focus;
-
-export default function Storefront({filters,catalog}:{filters:Filters;catalog:Catalog|null}) {
- const router=useRouter();
- const [draft,setDraft]=useState(filters);
- const latest=useRef(filters);
- const timer=useRef<ReturnType<typeof setTimeout>|null>(null);
- const [scheduled,setScheduled]=useState(false);
- const [pending,startTransition]=useTransition();
+type Buyer={name:string;cart:{revision:number;lines:{id:string;quantity:number}[]}|null};
+const empty:Filters={q:"",category:"",sort:"name",page:1,franchise:"",min:"",max:"",specKey:"",specValue:""};
+const money=new Intl.NumberFormat("en-PH",{style:"currency",currency:"PHP"});
+const short:Record<string,string>={"Figures and collectibles":"Figures","Plushies and toys":"Plushies","Display merchandise":"Display","Drinkware and kitchenware":"Drinkware","Tech and gaming accessories":"Tech & gaming","Home and lifestyle":"Home & living","Trading cards and games":"Cards & games"};
+const focus="focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#205852]";
+const field="min-h-11 w-full min-w-0 rounded-lg border border-[#a8b6ad] bg-white px-3 text-sm text-[#182e30] "+focus;
+const button="inline-flex min-h-11 items-center justify-center gap-2 rounded-lg bg-[#205852] px-3 py-2 text-sm font-semibold text-white hover:bg-[#17443f] disabled:opacity-50 "+focus;
+export default function Storefront({filters,catalog,buyer}:{filters:Filters;catalog:Catalog|null;buyer?:Buyer}){
+ const router=useRouter(),base=buyer?"/portal":"/shop";
+ const [draft,setDraft]=useState(filters),latest=useRef(filters),timer=useRef<ReturnType<typeof setTimeout>|null>(null);
+ const [scheduled,setScheduled]=useState(false),[pending,start]=useTransition(),[cartPending,startCart]=useTransition(),[message,setMessage]=useState("");
  const busy=scheduled||pending;
- function cancel(){if(timer.current!==null){clearTimeout(timer.current);timer.current=null;}}
- function navigate(next:Filters,delay=0){
-  cancel();
-  latest.current=next;
-  setDraft(next);
-  setScheduled(delay>0);
-  const commit=()=>{timer.current=null;setScheduled(false);startTransition(()=>router.replace(url(next),{scroll:false}));};
-  if(delay)timer.current=setTimeout(commit,delay);else commit();
- }
- useEffect(()=>{
-  const restore=()=>{
-   if(timer.current!==null){clearTimeout(timer.current);timer.current=null;}
-   setScheduled(false);
-   const p=new URLSearchParams(window.location.search);
-   const next={q:p.get("q")??"",category:p.get("category")??"",sort:p.get("sort")??"name",page:Math.max(1,Number(p.get("page"))||1)};
-   latest.current=next;setDraft(next);
-  };
-  window.addEventListener("popstate",restore);
-  return()=>{window.removeEventListener("popstate",restore);if(timer.current!==null)clearTimeout(timer.current);};
- },[]);
+ function href(next:Filters){const p=new URLSearchParams();for(const [k,v] of Object.entries(next)){if(k==="page"?v!==1:k==="sort"?v!=="name":Boolean(v))p.set(k,String(v));}return base+(p.size?"?"+p.toString():"");}
+ function navigate(next:Filters,delay=0){if(timer.current)clearTimeout(timer.current);latest.current=next;setDraft(next);setScheduled(delay>0);
+ const go=()=>{timer.current=null;setScheduled(false);start(()=>router.replace(href(next),{scroll:false}));};if(delay)timer.current=setTimeout(go,delay);else go();}
+ useEffect(()=>{const restore=()=>{if(timer.current)clearTimeout(timer.current);timer.current=null;setScheduled(false);const p=new URLSearchParams(window.location.search);const n={...empty,...Object.fromEntries(p),page:Math.max(1,Number(p.get("page"))||1)};latest.current=n;setDraft(n);};window.addEventListener("popstate",restore);return()=>{window.removeEventListener("popstate",restore);if(timer.current)clearTimeout(timer.current);};},[]);
  const change=(patch:Partial<Filters>,delay=0)=>navigate({...latest.current,...patch,page:1},delay);
- const reset=()=>navigate({q:"",category:"",sort:"name",page:1});
+ const reset=()=>navigate(empty);
  const pages=Math.max(1,Math.ceil((catalog?.total??0)/24));
- const active=Boolean(draft.q||draft.category||draft.sort!=="name");
+ const active=Boolean(draft.q||draft.category||draft.franchise||draft.min||draft.max||draft.specValue||draft.sort!=="name");
+ const facet=catalog?.facets.find(x=>x.key===draft.specKey);
+ const categories=catalog?.categories??[];
+ function add(item:Offer){if(!buyer?.cart||item.price===null)return;const qty=buyer.cart.lines.find(l=>l.id===item.id)?.quantity??0;startCart(async()=>{setMessage(await changeCart(item.id,qty+1,item.price!,buyer.cart!.revision));router.refresh();});}
  return <main className="min-h-[100svh] bg-[#f5f3eb] text-[#182e30]">
-  <header className="border-b border-[#c8cec5] bg-[#fffef8]">
-   <div className="mx-auto flex max-w-[1440px] flex-wrap items-center justify-between gap-3 px-4 py-4 sm:px-7 lg:px-10">
-    <Link href="/shop" onClick={e=>{e.preventDefault();reset();}} className={"inline-flex items-center gap-2.5 font-bold tracking-tight "+focus}>
-     <span className="grid h-10 w-10 place-items-center rounded-lg bg-[#182e30] text-[#dfef8b]"><Package size={23} aria-hidden="true"/></span>
-     <span className="leading-tight"><span className="block text-lg">Loxada</span><span className="block text-xs font-medium tracking-normal text-[#465c5e]">Merchandise</span></span>
-    </Link>
-    <div className="flex items-center gap-2">
-     <Link href="/register" className={"hidden min-h-11 items-center rounded-lg px-3 text-sm font-semibold text-[#205852] hover:bg-[#ecf1d9] sm:inline-flex "+focus}>Create account</Link>
-     <Link href="/login" className={primary}><UserRound size={17} aria-hidden="true"/>Sign in</Link>
-    </div>
-   </div>
-  </header>
-  <div className="mx-auto max-w-[1440px] px-4 pb-12 pt-7 sm:px-7 sm:pt-10 lg:px-10">
-   <div className="mb-6 flex flex-wrap items-end justify-between gap-3">
-    <div><h1 className="text-3xl font-bold tracking-tight sm:text-4xl">Shop merchandise</h1><p className="mt-2 text-sm text-[#465c5e] sm:text-base">Browse available products. Sign in to place an order.</p></div>
-    <Link href="/register" className={"text-sm font-semibold text-[#205852] underline underline-offset-4 sm:hidden "+focus}>Create account</Link>
-   </div>
-   <form className="rounded-xl border border-[#c8cec5] bg-[#fffef8] p-3 sm:p-4" onSubmit={e=>{e.preventDefault();navigate({...latest.current,page:1});}} role="search" aria-label="Filter merchandise">
-    <div className="grid min-w-0 gap-3 md:grid-cols-[minmax(0,2fr)_minmax(0,1fr)_minmax(0,1fr)]">
-     <div className="min-w-0"><label htmlFor="merch-search" className="mb-1.5 block text-sm font-semibold">Search products</label><div className="relative"><Search className="pointer-events-none absolute left-3 top-3.5 text-[#465c5e]" size={20} aria-hidden="true"/><input id="merch-search" name="q" type="search" placeholder="Search by product or category" maxLength={100} value={draft.q} onChange={e=>change({q:e.target.value},300)} className={field+" pl-10 pr-11"}/>{draft.q&&<button type="button" aria-label="Clear search" onClick={()=>change({q:""})} className={"absolute right-0 top-0 grid h-12 w-11 place-items-center rounded-lg bg-white text-[#465c5e] "+focus}><X size={18}/></button>}</div></div>
-     <div className="min-w-0"><label htmlFor="merch-category" className="mb-1.5 block text-sm font-semibold">Category</label><select id="merch-category" name="category" className={field} value={draft.category} onChange={e=>change({category:e.target.value})}><option value="">All categories</option>{(catalog?.categories??[]).map(c=><option key={c} value={c}>{c}{catalog?.categoryCounts?.[c]!==undefined?` (${catalog.categoryCounts[c]})`:""}</option>)}{draft.category&&!(catalog?.categories??[]).includes(draft.category)&&<option value={draft.category}>{draft.category}</option>}</select></div>
-     <div className="min-w-0"><label htmlFor="merch-sort" className="mb-1.5 block text-sm font-semibold">Sort by</label><select id="merch-sort" name="sort" className={field} value={draft.sort} onChange={e=>change({sort:e.target.value})}><option value="name">Name: A–Z</option><option value="price-low">Price: low to high</option><option value="price-high">Price: high to low</option></select></div>
-    </div>
-    {active&&<button type="button" onClick={reset} className={"mt-2 min-h-11 text-sm font-semibold text-[#205852] underline underline-offset-4 "+focus}>Reset all filters</button>}
-   </form>
-   <section className="mt-6" aria-label="Products" aria-busy={busy}>
-    <div className="mb-3 flex flex-wrap items-center justify-between gap-2"><h2 className="text-lg font-semibold">Products</h2><p className="text-sm text-[#465c5e]" role="status" aria-live="polite">{busy?"Updating products…":catalog===null?"Catalog unavailable":catalog.total+" "+(catalog.total===1?"product":"products")}</p></div>
-    {catalog===null?<div className="rounded-xl border border-[#c8cec5] bg-[#fffef8] p-6"><h3 className="font-semibold">We couldn't load the catalog.</h3><p className="mt-1 text-sm text-[#465c5e]">Your filters have been kept. Try loading again.</p><button type="button" className={primary+" mt-4"} onClick={()=>startTransition(()=>router.refresh())}>Try again</button></div>:catalog.items.length===0?<div className="rounded-xl border border-[#c8cec5] bg-[#fffef8] px-4 py-12 text-center"><Search className="mx-auto mb-3 text-[#465c5e]" size={30} aria-hidden="true"/><h3 className="text-lg font-semibold">{filters.page>1?"No more products":active?"No matching products":"No products available yet"}</h3><p className="mx-auto mt-2 max-w-sm text-sm text-[#465c5e]">{active?"Try a different search or reset your filters.":"Check back when more stock is published."}</p>{active&&<button type="button" onClick={reset} className={primary+" mt-4"}>Reset filters</button>}</div>:
-     <ul className={"grid grid-cols-[repeat(auto-fill,minmax(min(100%,220px),1fr))] gap-3 sm:gap-4 "+(busy?"opacity-65":"")}>
-      {catalog.items.map(offer=><li key={offer.id} className="flex min-w-0 flex-col overflow-hidden rounded-xl border border-[#c8cec5] bg-[#fffef8]">
-       <div className="relative flex aspect-[4/3] items-center justify-center bg-[#e8ece1] text-[#465c5e]"><div className="flex flex-col items-center gap-2 px-3 text-center"><ImageOff size={32} strokeWidth={1.5} aria-hidden="true"/><span className="text-xs">No product photo</span></div>{offer.demo&&<span className="absolute left-3 top-3 rounded-md bg-[#fffef8] px-2 py-1 text-xs font-semibold">School demo</span>}</div>
-       <div className="flex flex-1 flex-col gap-2 p-4"><p className="break-words text-xs font-medium text-[#465c5e]">{offer.label||"Merchandise"}</p><h3 className="break-words text-base font-semibold leading-snug">{offer.title.replace(/\s*\[SCHOOL DEMO\]\s*$/i,"")}</h3><p className="text-xl font-bold tabular-nums">{typeof offer.price==="number"?money.format(offer.price/100):"Price unavailable"}</p><p className="text-sm text-[#465c5e]">{offer.demo?"Classroom demonstration item":"In stock"}</p><div className="mt-auto pt-2"><Link href={"/shop/"+offer.id} className={primary+" w-full"}>View product<ArrowRight size={17} aria-hidden="true"/><span className="sr-only"> for {offer.title}</span></Link></div></div>
-      </li>)}
-     </ul>}
-    {catalog&&(filters.page>1||pages>1)&&<nav aria-label="Catalog pages" className="mt-6 flex flex-wrap items-center justify-center gap-3"><button type="button" disabled={busy||filters.page<=1} onClick={()=>navigate({...latest.current,page:filters.page-1})} className={"inline-flex min-h-11 items-center gap-2 rounded-lg border border-[#a8b6ad] bg-white px-3 text-sm font-semibold disabled:opacity-40 "+focus}><ArrowLeft size={16}/>Previous</button><span className="text-sm tabular-nums">Page {filters.page} of {pages}</span><button type="button" disabled={busy||filters.page>=pages} onClick={()=>navigate({...latest.current,page:filters.page+1})} className={"inline-flex min-h-11 items-center gap-2 rounded-lg border border-[#a8b6ad] bg-white px-3 text-sm font-semibold disabled:opacity-40 "+focus}>Next<ArrowRight size={16}/></button></nav>}
-   </section>
-  </div>
- </main>;
+ <header className="border-b border-[#c8cec5] bg-[#fffef8]"><div className="mx-auto flex max-w-[1480px] flex-wrap items-center justify-between gap-2 px-3 py-3 sm:px-6 lg:px-8">
+ <Link href={base} onClick={e=>{e.preventDefault();reset();}} className={"inline-flex items-center gap-2 font-bold "+focus}><span className="grid h-9 w-9 place-items-center rounded-lg bg-[#182e30] text-[#dfef8b]"><Package size={21}/></span><span className="leading-tight"><span className="block text-base">Loxada</span><span className="block text-xs font-medium text-[#465c5e]">Merchandise</span></span></Link>
+ {buyer?<nav aria-label="Buyer navigation" className="flex flex-wrap items-center gap-2 text-sm"><Link href="/portal/orders" className="p-2 font-semibold">Orders</Link><Link href="/portal/bag" className={button}><ShoppingBag size={17}/>Bag{buyer.cart?.lines.length? " ("+buyer.cart.lines.length+")":""}</Link><details className="relative"><summary className="cursor-pointer p-2 font-semibold">Account</summary><div className="absolute right-0 z-20 mt-1 w-48 rounded-lg border bg-white p-3 shadow"><p className="break-words">{buyer.name}</p><Link href="/portal/supplier" className="mt-3 block underline">Supplier workspace</Link><form action={signOut}><button className="mt-3 underline">Sign out</button></form></div></details></nav>:<div className="flex items-center gap-2"><Link href="/register" className="hidden p-2 text-sm font-semibold sm:block">Create account</Link><Link href="/login" className={button}><UserRound size={16}/>Sign in</Link></div>}
+ </div></header>
+ <div className="mx-auto max-w-[1480px] px-3 pb-12 pt-5 sm:px-6 lg:px-8">
+ <div className="flex flex-wrap items-center justify-between gap-2"><h1 className="text-2xl font-bold tracking-tight sm:text-3xl">Shop</h1>{!buyer&&<Link href="/register" className="text-sm font-semibold underline sm:hidden">Create account</Link>}</div>
+ <form role="search" onSubmit={e=>{e.preventDefault();navigate({...latest.current,page:1});}} className="mt-4">
+ <div className="flex flex-wrap items-center gap-2"><div className="relative min-w-[200px] flex-1"><Search size={19} className="pointer-events-none absolute left-3 top-3 text-[#465c5e]"/><input aria-label="Search merchandise" className={field+" pl-10 pr-10"} type="search" placeholder="Search merchandise or collections" value={draft.q} maxLength={100} onChange={e=>change({q:e.target.value},300)}/>{draft.q&&<button type="button" aria-label="Clear search" onClick={()=>change({q:""})} className="absolute right-1 top-1 grid h-9 w-9 place-items-center bg-white"><X size={17}/></button>}</div>
+ <details className="relative"><summary className={"flex min-h-11 cursor-pointer list-none items-center gap-2 rounded-lg border border-[#a8b6ad] bg-white px-3 text-sm font-semibold "+focus}><SlidersHorizontal size={17}/>Filters{draft.franchise||draft.min||draft.max||draft.specValue?" •":""}</summary><div className="absolute right-0 z-10 mt-2 w-[min(320px,calc(100vw-24px))] space-y-3 rounded-xl border border-[#c8cec5] bg-[#fffef8] p-4 shadow-lg">
+ <label className="block text-xs font-semibold">Collection<select className={field+" mt-1"} value={draft.franchise} onChange={e=>change({franchise:e.target.value})}><option value="">All collections</option>{(catalog?.franchises??[]).map(f=><option key={f}>{f}</option>)}</select></label>
+ <div className="grid grid-cols-2 gap-2"><label className="text-xs font-semibold">Min price (₱)<input type="number" min="0" max="1000000" step=".01" className={field+" mt-1"} value={draft.min} onChange={e=>change({min:e.target.value},400)} placeholder="0"/></label><label className="text-xs font-semibold">Max price (₱)<input type="number" min="0" max="1000000" step=".01" className={field+" mt-1"} value={draft.max} onChange={e=>change({max:e.target.value},400)} placeholder="Any"/></label></div>
+ {!!catalog?.facets.length&&<><label className="block text-xs font-semibold">Specification<select className={field+" mt-1"} value={draft.specKey} onChange={e=>change({specKey:e.target.value,specValue:""})}><option value="">Any</option>{catalog.facets.map(f=><option key={f.key} value={f.key}>{f.label}</option>)}</select></label>{facet&&<label className="block text-xs font-semibold">{facet.label}<select className={field+" mt-1"} value={draft.specValue} onChange={e=>change({specValue:e.target.value})}><option value="">All</option>{facet.values.map(v=><option key={v}>{v}</option>)}</select></label>}</>}
+ <button type="button" onClick={reset} className="min-h-10 text-sm font-semibold underline">Reset filters</button></div></details></div>
+ <nav aria-label="Product categories" className="mt-3 flex max-w-full gap-2 overflow-x-auto pb-2">{["",...categories,...(draft.category&&!categories.includes(draft.category)?[draft.category]:[])].map(c=><button type="button" key={c} aria-pressed={draft.category===c} onClick={()=>change({category:c,specKey:"",specValue:""})} className={"min-h-10 shrink-0 rounded-full border px-4 text-sm font-semibold "+(draft.category===c?"border-[#205852] bg-[#205852] text-white":"border-[#c8cec5] bg-[#fffef8] text-[#205852] hover:border-[#205852]")+" "+focus}>{c?(short[c]??c):"All"}{c&&catalog?.categoryCounts[c]!==undefined?" · "+catalog.categoryCounts[c]:""}</button>)}</nav>
+ </form>
+ <section className="mt-3" aria-label="Products" aria-busy={busy}><div className="mb-3 flex flex-wrap items-center justify-between gap-2"><p className="text-sm text-[#465c5e]" role="status">{busy?"Updating…":catalog?catalog.total+" "+(catalog.total===1?"product":"products"):"Catalog unavailable"}</p><div className="flex items-center gap-2">{active&&<button type="button" onClick={reset} className="text-sm font-semibold underline">Reset</button>}<label className="flex items-center gap-2 text-xs font-medium"><span className="sr-only sm:not-sr-only">Sort</span><select aria-label="Sort" value={draft.sort} onChange={e=>change({sort:e.target.value})} className="min-h-10 max-w-[145px] rounded-lg border border-[#a8b6ad] bg-white px-2 text-sm"><option value="name">Name: A–Z</option><option value="name-desc">Name: Z–A</option><option value="price-low">Price: low to high</option><option value="price-high">Price: high to low</option><option value="newest">Newest arrivals</option></select></label></div></div>
+ {message&&<p role="status" className="mb-3 rounded-lg border bg-white p-3 text-sm">{message}</p>}
+ {!catalog?<div className="rounded-xl border bg-white p-6"><h2 className="font-semibold">Catalog could not load.</h2><button className={button+" mt-3"} onClick={()=>start(()=>router.refresh())}>Try again</button></div>:catalog.items.length===0?<div className="rounded-xl border bg-white p-10 text-center"><Search size={30} className="mx-auto mb-2"/><h2 className="font-semibold">No matching products</h2><button className={button+" mt-4"} onClick={reset}>Clear filters</button></div>:
+ <ul className={"grid grid-cols-2 gap-2 sm:grid-cols-3 sm:gap-4 lg:grid-cols-4 xl:grid-cols-5 "+(busy?"opacity-65":"")}>{catalog.items.map(item=>{const title=item.title.replace(/\s*\[SCHOOL DEMO\]\s*$/i,"");const qty=buyer?.cart?.lines.find(l=>l.id===item.id)?.quantity??0;return <li key={item.id} className="flex min-w-0 flex-col overflow-hidden rounded-xl border border-[#c8cec5] bg-[#fffef8]">
+ <Link href={"/shop/"+item.id+(buyer?"?from=buyer":"")} className={"block "+focus}><ProductVisual id={item.id} title={title} category={item.label} kind={item.mediaKind} className="aspect-square"/></Link>
+ <div className="flex flex-1 flex-col gap-1 p-2.5 sm:p-3"><p className="break-words text-[11px] text-[#465c5e]">{short[item.label]??item.label}</p><Link href={"/shop/"+item.id+(buyer?"?from=buyer":"")} className={"line-clamp-2 min-h-[2.5em] break-words text-sm font-semibold leading-snug hover:underline "+focus}>{title}</Link><p className="text-lg font-bold tabular-nums">{item.price===null?"—":money.format(item.price/100)}</p><p className="text-[11px] text-[#465c5e]">{item.demo?"Demo stock":"In stock"}{typeof item.available==="number"?" · "+item.available+" left":""}</p>{buyer&&<button type="button" onClick={()=>add(item)} disabled={!buyer.cart||cartPending||qty>=(item.available??0)||item.price===null} className={button+" mt-2 w-full"}><ShoppingBag size={15}/>Add to bag</button>}</div></li>})}</ul>}
+ {catalog&&(filters.page>1||pages>1)&&<nav aria-label="Catalog pages" className="mt-6 flex items-center justify-center gap-3"><button type="button" disabled={busy||filters.page<=1} onClick={()=>navigate({...latest.current,page:filters.page-1})} className={button}><ArrowLeft size={16}/>Prev</button><span className="text-sm">{filters.page} / {pages}</span><button type="button" disabled={busy||filters.page>=pages} onClick={()=>navigate({...latest.current,page:filters.page+1})} className={button}>Next<ArrowRight size={16}/></button></nav>}
+ </section></div></main>;
 }
