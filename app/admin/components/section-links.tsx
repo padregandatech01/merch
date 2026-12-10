@@ -1,6 +1,6 @@
 "use client";
 
-import { PackageCheck, ChartNoAxesColumn, LayoutDashboard, Warehouse, Users, Factory } from "lucide-react";
+import { PackageCheck, ChartNoAxesColumn, LayoutDashboard, Warehouse, Users, Factory, Package } from "lucide-react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { departmentId } from "@/lib/portal/config";
@@ -11,6 +11,7 @@ const supplierViews = [
   { href: "/admin/onboarding", label: "Applications" },
   { href: "/admin/supply-work", label: "Supply submissions" },
   { href: "/admin/supplier-activity", label: "Activity" },
+  { href: "/admin/project-briefs", label: "Project briefs" },
 ] as const;
 
 function within(path: string, href: string) {
@@ -29,6 +30,7 @@ export default function SectionLinks({ homeLabel }: { homeLabel: string }) {
       <Link href="/admin" aria-current={path === "/admin" ? "page" : undefined}><LayoutDashboard aria-hidden="true"/>{homeLabel}</Link>
       <Link href="/admin/orders" aria-current={within(path,"/admin/orders") ? "page" : undefined}><PackageCheck aria-hidden="true"/>Orders</Link>
       <Link href="/admin/accounts" aria-current={within(path, "/admin/accounts") ? "page" : undefined}><Users aria-hidden="true"/>Accounts</Link>
+      <Link href="/admin/products" aria-current={within(path,"/admin/products") ? "page" : undefined}><Package aria-hidden="true"/>Products</Link>
       <Link href="/admin/inventory" aria-current={within(path, "/admin/inventory") ? "page" : undefined}><Warehouse aria-hidden="true"/>Stock</Link>
       <Link href="/admin/reports" aria-current={within(path, "/admin/reports") ? "page" : undefined}><ChartNoAxesColumn aria-hidden="true"/>Reports</Link>
       <Link href={supplierViews[0].href} aria-current={activeSupplierView(path) ? "page" : undefined}><Factory aria-hidden="true"/>Suppliers</Link>

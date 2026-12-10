@@ -4,10 +4,8 @@ import { createAdminClient } from "@/lib/supabase/admin";
 export const profiles: Record<string, SupplyProfile> = {
   "wholesaler": {
     "primary": "Product Offers",
-    "nextTab": "Purchase Orders",
     "singular": "product offer",
     "receipt": "Product offer received for review",
-    "pending": "Orders and shipment responses open after an authorized purchase order is issued.",
     "fields": [
       {
         "key": "external_id",
@@ -76,10 +74,8 @@ export const profiles: Record<string, SupplyProfile> = {
   },
   "manufacturer": {
     "primary": "Proposals",
-    "nextTab": "Projects",
     "singular": "manufacturing proposal",
     "receipt": "Manufacturing proposal received for review",
-    "pending": "Samples, milestones and batch delivery require the applicable signed contract and notice to proceed.",
     "fields": [
       {
         "key": "quantity",

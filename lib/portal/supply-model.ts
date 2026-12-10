@@ -10,10 +10,8 @@ export type SupplyField = {
 
 export type SupplyProfile = {
   primary: string;
-  nextTab: string;
   singular: string;
   receipt: string;
-  pending: string;
   invited: boolean;
   fields: SupplyField[];
 };

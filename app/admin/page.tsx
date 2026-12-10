@@ -1,8 +1,10 @@
 import Link from "next/link";
-import { ArrowUpRight, ChartNoAxesColumn, Factory, Users, Warehouse } from "lucide-react";
+import { ArrowUpRight, ChartNoAxesColumn, Factory, Users, Warehouse, Package, PackageCheck } from "lucide-react";
 import { requireAdmin } from "@/lib/auth/authorization";
 
 const sections = [
+  {href:"/admin/products",icon:Package,title:"Products",description:"Manage product publication and images."},
+  {href:"/admin/orders",icon:PackageCheck,title:"Orders",description:"Review orders and fulfillment."},
   { href: "/admin/inventory", icon: Warehouse, title: "Stock", description: "Check daily stock, reservations and carrying value by product and warehouse." },
   { href: "/admin/relations", icon: Factory, title: "Suppliers", description: "Review submissions, invite suppliers and follow conversations." },
   { href: "/admin/reports", icon: ChartNoAxesColumn, title: "Reports", description: "Explore closing stock, supplier activity and account totals." },
