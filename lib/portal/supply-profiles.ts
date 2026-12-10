@@ -1,4 +1,5 @@
 import type { SupplyProfile } from "./supply-model";
+import { createAdminClient } from "@/lib/supabase/admin";
 
 export const profiles: Record<string, SupplyProfile> = {
   "wholesaler": {
@@ -131,3 +132,18 @@ export const profiles: Record<string, SupplyProfile> = {
     "invited": true
   }
 };
+
+/** Read the canonical database taxonomy for forms and server validation. */
+export async function loadSupplyProfile(role: string): Promise<SupplyProfile | null> {
+  const base = profiles[role];
+  if (!base) return null;
+  if (role !== "wholesaler") return base;
+  const result = await createAdminClient()?.rpc("merch_category_catalog");
+  if (!result || result.error || !Array.isArray(result.data) || !result.data.length) return null;
+  const choices: Record<string,string> = {};
+  for (const entry of result.data) {
+    if (typeof entry?.code !== "string" || typeof entry?.label !== "string") return null;
+    choices[entry.code] = entry.label;
+  }
+  return {...base, fields:base.fields.map(field=>field.key==="category"?{...field,choices}:field)};
+}
