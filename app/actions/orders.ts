@@ -9,8 +9,9 @@ export type Quote = {quote_id:string;items_centavos:number;delivery_centavos:num
 type Review = {quote?:Quote;message?:string};
 export async function reviewDelivery(_previous: Review,form:FormData):Promise<Review> {
   const {db}=await requirePortal();
-  if(!payMongoCheckoutReady()) return {message:"Online checkout is unavailable."};
-  const {data,error}=await db.rpc("merch_review_checkout",{p_postal:form.get("postal"),p_recipient:form.get("recipient"),p_street:form.get("street"),p_revision:Number(form.get("revision"))});
+  const mode=await db.rpc("merch_checkout_mode");
+  if(mode.data!=="school-demo"&&(mode.data!=="online"||!payMongoCheckoutReady()))return {message:"Checkout unavailable for the current bag."};
+  const {data,error}=mode.data==="school-demo"?await db.rpc("merch_review_checkout_for_provider",{p_postal:"0000",p_recipient:"Classroom Buyer",p_street:"Simulated classroom address",p_revision:Number(form.get("revision")),p_provider:"school-demo"}):await db.rpc("merch_review_checkout",{p_postal:form.get("postal"),p_recipient:form.get("recipient"),p_street:form.get("street"),p_revision:Number(form.get("revision"))});
   if(error || !data) return {message:"We could not quote this bag and destination. Check the address and current items in your bag."};
   return {quote:data};
 }
@@ -24,6 +25,12 @@ async function paymentUrl(orderId:string) {
 }
 export async function placeOrder(form:FormData) {
   const {db}=await requirePortal();
+  if(form.get("mode")==="school-demo"){
+   const {data,error}=await db.rpc("merch_school_confirm_checkout",{p_quote:form.get("quote")});
+   if(error||!data?.order_id)redirect("/portal/checkout?issue=review");
+   revalidatePath("/portal/bag");revalidatePath("/portal/orders");revalidatePath("/portal");
+   redirect("/portal/orders?id="+encodeURIComponent(data.order_id));
+  }
   if(!payMongoCheckoutReady()) redirect("/portal/checkout?issue=unavailable");
   const {data,error}=await db.rpc("merch_confirm_checkout",{p_quote:form.get("quote")});
   if(error || !data?.order_id) redirect("/portal/checkout?issue=review");
