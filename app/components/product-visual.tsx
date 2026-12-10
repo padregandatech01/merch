@@ -1,7 +1,7 @@
 import {ImageOff} from "lucide-react";
 
-type Props={id:string;title:string;category:string;kind?:string|null;className?:string;position?:number};
-export default function ProductVisual({id,title,category,kind,className="",position=1}:Props){
+type Props={id:string;title:string;category:string;kind?:string|null;className?:string;position?:number;showIllustration?:boolean};
+export default function ProductVisual({id,title,category,kind,className="",position=1,showIllustration=true}:Props){
  const t=title.toLowerCase();const c=category.toLowerCase();
  if(kind==="photo")return <div className={"relative overflow-hidden bg-[#e8ece1] "+className}><img src={`/shop/${id}/media/${position}`} alt={title} className="h-full w-full object-contain" loading="lazy"/></div>;
  if(kind!=="demo_illustration")return <div className={"grid place-items-center bg-[#e8ece1] text-[#465c5e] "+className}><div className="flex flex-col items-center gap-2"><ImageOff size={28} aria-hidden="true"/><span className="text-xs">Photo unavailable</span></div></div>;
@@ -38,6 +38,6 @@ export default function ProductVisual({id,title,category,kind,className="",posit
   <svg viewBox="0 0 320 290" role="img" aria-label={title+" — illustrative mockup, not a photograph"} className="h-full w-full">
    <defs><radialGradient id={"light-"+id}><stop stopColor="#ffffff" stopOpacity=".68"/><stop offset="1" stopColor={bg}/></radialGradient></defs>
    <rect width="320" height="290" fill={`url(#light-${id})`}/><circle cx={seed%65+75} cy="65" r="100" fill="#ffffff" opacity=".12"/><ellipse cx="160" cy="246" rx="101" ry="14" fill={line} opacity=".12"/>{product}
-  </svg><span className="absolute bottom-2 right-2 rounded bg-white/90 px-2 py-1 text-[10px] font-medium text-[#465c5e]">Illustration</span>
+  </svg>{showIllustration&&<span className="absolute bottom-2 right-2 rounded bg-white/90 px-2 py-1 text-[10px] font-medium text-[#465c5e]">Illustration</span>}
  </div>;
 }
