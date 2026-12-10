@@ -1,6 +1,6 @@
 "use client";
 
-import { useActionState } from "react";
+import { useActionState, useState } from "react";
 import { saveSupplyWork } from "@/app/actions/supply-work";
 import { displayValue, type SupplyProfile, type Values } from "@/lib/portal/supply-model";
 
@@ -15,17 +15,18 @@ export default function SupplyForm({ profile, item, invitation, revision, title,
 }) {
   const [result, action, saving] = useActionState(saveSupplyWork, { error: "" });
 
+  const [category, setCategory] = useState(String(values.category ?? ""));
   return <form className="sp-form" action={action} key={result.reset}>
     <input type="hidden" name="item" value={item} />
     <input type="hidden" name="invitation" value={invitation ?? ""} />
     <input type="hidden" name="expected" value={revision} />
     {result.error ? <p role="alert" className="sr-alert">{result.error}</p> : null}
     <label>Title<input name="title" required minLength={2} maxLength={160} defaultValue={result.attempted?.title ?? title} /></label>
-    {profile.fields.map(field => {
+    {profile.fields.filter(field => !field.categories || field.categories.includes(category)).map(field => {
       const value = result.attempted?.[field.key] ?? displayValue(field, values[field.key]);
       return <label key={field.key}>{field.label}
         {field.type === "choice"
-          ? <select name={field.key} defaultValue={value}><option value="">Select</option>
+          ? <select name={field.key} defaultValue={value} onChange={field.key === "category" ? event => setCategory(event.target.value) : undefined}><option value="">Select</option>
               {Object.entries(field.choices ?? {}).map(([code, label]) => <option key={code} value={code}>{label}</option>)}
             </select>
           : field.type === "long"
