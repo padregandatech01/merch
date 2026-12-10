@@ -4,7 +4,7 @@ import Form from "next/form";
 import { requireAdmin } from "@/lib/auth/authorization";
 import { createClient } from "@/lib/supabase/server";
 import SubmitButton from "@/app/components/feedback/submit-button";
-import { decideProduct, approvePhoto } from "./actions";
+import { decideProduct, approvePhoto, approveSupplierPhoto } from "./actions";
 
 type Product = {id:string;sku:string;warehouse:string;title:string;category:string;price_centavos:number;revision:number;available:number;state:string};
 const money = new Intl.NumberFormat("en-PH",{style:"currency",currency:"PHP"});
@@ -45,7 +45,7 @@ export default async function Products({searchParams}:{searchParams:Promise<{q?:
           <label>Decision reference<input name="reason" required maxLength={240}/></label>
           <SubmitButton pendingLabel="Saving…">Save decision</SubmitButton>
         </form></details>}
-        <details className="mt-3"><summary>Approved product images</summary><form action={approvePhoto} className="sp-form"><input type="hidden" name="terms" value={product.id}/><label>Photo<input name="image" type="file" accept="image/jpeg,image/png,image/webp" required/></label><label>Image position (1 = main image)<input name="position" type="number" min={1} max={12} defaultValue={1} required/></label><label>Image description<input name="alt" required maxLength={240}/></label><label>Verified image and rights evidence reference<input name="evidence" required maxLength={300}/></label><SubmitButton pendingLabel="Uploading…">Approve and publish image</SubmitButton></form></details>
+        <details className="mt-3"><summary>Approved product images</summary><form action={approvePhoto} className="sp-form"><input type="hidden" name="terms" value={product.id}/><label>Photo<input name="image" type="file" accept="image/jpeg,image/png,image/webp" required/></label><label>Image position (1 = main image)<input name="position" type="number" min={1} max={12} defaultValue={1} required/></label><label>Image description<input name="alt" required maxLength={240}/></label><label>Verified image and rights evidence reference<input name="evidence" required maxLength={300}/></label><SubmitButton pendingLabel="Uploading…">Approve and publish image</SubmitButton></form><form action={approveSupplierPhoto} className="sp-form mt-4 border-t pt-4"><input type="hidden" name="terms" value={product.id}/><h3>Use submitted supplier photo</h3><p className="sr-note">Only the exact approved procurement revision can supply the primary image.</p><label>Image description<input name="alt" required maxLength={240}/></label><label>Verified image and rights evidence<input name="evidence" required maxLength={300}/></label><SubmitButton pendingLabel="Approving…">Approve supplier photo</SubmitButton></form></details>
       </li>;
     })}</ul>}
    {entries&&(page>1||entries.length>24)&&<nav aria-label="Product pages" className="sr-pages">
