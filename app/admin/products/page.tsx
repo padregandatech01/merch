@@ -4,7 +4,7 @@ import Form from "next/form";
 import { requireAdmin } from "@/lib/auth/authorization";
 import { createClient } from "@/lib/supabase/server";
 import SubmitButton from "@/app/components/feedback/submit-button";
-import { decideProduct } from "./actions";
+import { decideProduct, approvePhoto } from "./actions";
 
 type Product = {id:string;sku:string;warehouse:string;title:string;category:string;price_centavos:number;revision:number;available:number;state:string};
 const money = new Intl.NumberFormat("en-PH",{style:"currency",currency:"PHP"});
@@ -21,6 +21,8 @@ export default async function Products({searchParams}:{searchParams:Promise<{q?:
  return <main className="sr-shell" data-dept="merch">
   <Link className="sr-link" href="/admin/inventory">Back to inventory</Link>
   <header className="sr-top"><div><h1>Product releases</h1><p>Publish approved products with accepted stock. Pause or withdraw them from the shop when needed.</p></div></header>
+  {params.result==="photo-saved"&&<p role="status" className="sr-alert">Approved image saved.</p>}
+  {["photo-invalid","photo-failed"].includes(params.result??"")&&<p role="alert" className="sr-alert">Image could not be saved. Use an approved JPG, PNG or WebP under 4 MB and provide evidence.</p>}
   {params.result==="recorded"&&<p role="status" className="sr-alert">Product decision saved.</p>}
   {["invalid","failed"].includes(params.result??"")&&<p role="alert" className="sr-alert">The decision could not be saved. Check the current terms and stock before trying again.</p>}
   <section className="sr-card">
@@ -43,6 +45,7 @@ export default async function Products({searchParams}:{searchParams:Promise<{q?:
           <label>Decision reference<input name="reason" required maxLength={240}/></label>
           <SubmitButton pendingLabel="Saving…">Save decision</SubmitButton>
         </form></details>}
+        <details className="mt-3"><summary>Approved product images</summary><form action={approvePhoto} className="sp-form"><input type="hidden" name="terms" value={product.id}/><label>Photo<input name="image" type="file" accept="image/jpeg,image/png,image/webp" required/></label><label>Image position (1 = main image)<input name="position" type="number" min={1} max={12} defaultValue={1} required/></label><label>Image description<input name="alt" required maxLength={240}/></label><label>Verified image and rights evidence reference<input name="evidence" required maxLength={300}/></label><SubmitButton pendingLabel="Uploading…">Approve and publish image</SubmitButton></form></details>
       </li>;
     })}</ul>}
    {entries&&(page>1||entries.length>24)&&<nav aria-label="Product pages" className="sr-pages">
