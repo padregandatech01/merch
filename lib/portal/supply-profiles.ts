@@ -138,12 +138,7 @@ export async function loadSupplyProfile(role: string): Promise<SupplyProfile | n
   const base = profiles[role];
   if (!base) return null;
   if (role !== "wholesaler") return base;
-  const result = await createAdminClient()?.rpc("merch_category_catalog");
+  const result = await createAdminClient()?.rpc("merch_supplier_field_contract");
   if (!result || result.error || !Array.isArray(result.data) || !result.data.length) return null;
-  const choices: Record<string,string> = {};
-  for (const entry of result.data) {
-    if (typeof entry?.code !== "string" || typeof entry?.label !== "string") return null;
-    choices[entry.code] = entry.label;
-  }
-  return {...base, fields:base.fields.map(field=>field.key==="category"?{...field,choices}:field)};
+  return {...base, fields: result.data};
 }
