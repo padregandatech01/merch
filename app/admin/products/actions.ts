@@ -24,3 +24,22 @@ export async function decideProduct(form: FormData) {
   revalidatePath("/portal");
   redirect("/admin/products?result=recorded");
 }
+
+export async function approvePhoto(form:FormData) {
+ await requireAdmin();
+ const terms=String(form.get("terms")??"");const position=Number(form.get("position"));const alt=String(form.get("alt")??"").trim();const evidence=String(form.get("evidence")??"").trim();const file=form.get("image");
+ if(!isUuid(terms)||!Number.isInteger(position)||position<1||position>12||!alt||alt.length>240||!evidence||evidence.length>300||!(file instanceof File)||file.size<12||file.size>4*1024*1024)redirect("/admin/products?result=photo-invalid");
+ const bytes=new Uint8Array(await file.arrayBuffer());
+ const ext=bytes[0]===255&&bytes[1]===216&&bytes[2]===255?"jpg":bytes.slice(0,8).every((v,i)=>v===[137,80,78,71,13,10,26,10][i])?"png":String.fromCharCode(...bytes.slice(0,4))==="RIFF"&&String.fromCharCode(...bytes.slice(8,12))==="WEBP"?"webp":null;
+ if(!ext)redirect("/admin/products?result=photo-invalid");
+ const {createAdminClient}=await import("@/lib/supabase/admin");
+ const service=createAdminClient();if(!service)redirect("/admin/products?result=photo-failed");
+ const bucket="merch-product-media";const existing=await service.storage.getBucket(bucket);
+ if(existing.error){const created=await service.storage.createBucket(bucket,{public:false,fileSizeLimit:4194304,allowedMimeTypes:["image/jpeg","image/png","image/webp"]});if(created.error)redirect("/admin/products?result=photo-failed");}
+ const path=terms+"/"+crypto.randomUUID()+"."+ext;const type=ext==="jpg"?"image/jpeg":ext==="png"?"image/png":"image/webp";
+ const uploaded=await service.storage.from(bucket).upload(path,bytes,{contentType:type,upsert:false});
+ if(uploaded.error)redirect("/admin/products?result=photo-failed");
+ const db=await createClient();const saved=await db.rpc("merch_approve_product_photo",{p_terms:terms,p_path:path,p_alt:alt,p_position:position,p_evidence:evidence});
+ if(saved.error){await service.storage.from(bucket).remove([path]);redirect("/admin/products?result=photo-failed");}
+ revalidatePath("/shop");revalidatePath("/portal");redirect("/admin/products?result=photo-saved");
+}
