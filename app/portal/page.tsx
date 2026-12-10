@@ -1,4 +1,3 @@
-import Link from "next/link";
 import { redirect } from "next/navigation";
 import SupplierPanel from "@/app/components/supplier-panel";
 import CustomerCatalog from "@/app/components/customer-catalog";
@@ -16,9 +15,5 @@ export default async function DepartmentPortal({searchParams}:{searchParams:Prom
  }
  const params=await searchParams;
  if(params.view==="bag") redirect("/portal/bag?"+new URLSearchParams({q:params.q ?? "",page:params.page ?? "1"}));
- const demoLink = kind === "buyer" && user.app_metadata.loxada_demo === true;
- return <>
-  {demoLink && <nav className="sr-shell" aria-label="Classroom samples"><Link href="/portal/samples">Classroom product concepts</Link></nav>}
-  <CustomerCatalog id={user.id} displayName={account.display_name} query={params.q} page={params.page} bagView={false} />
- </>;
+ return <CustomerCatalog id={user.id} displayName={account.display_name} query={params.q} page={params.page} bagView={false} />;
 }
