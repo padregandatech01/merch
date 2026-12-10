@@ -37,6 +37,7 @@ export default function SupplyForm({ profile, item, invitation, revision, title,
               : <input name={field.key} type={field.type === "date" ? "date" : "text"} maxLength={field.maxLength} defaultValue={value} />}
       </label>;
     })}
+    {profile.fields.some(field=>field.key==="image_evidence")&&<label>Product photo (optional; private until approved)<input type="file" name="product_photo" accept="image/jpeg,image/png,image/webp"/><small>JPG, PNG or WebP, up to 4 MB. Saving a new photo creates a new version of the offer.</small></label>}
     <div className="sr-actions">
       <button name="intent" value="draft" disabled={saving}>{saving ? "Saving…" : "Save draft"}</button>
       {canSubmit ? <button name="intent" value="submit" disabled={saving}>Submit for review</button> : null}
