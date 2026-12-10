@@ -3,7 +3,7 @@ import { qualifySupply, requestSupplyClarification } from "@/app/actions/supply-
 import { requireAdmin } from "@/lib/auth/authorization";
 import { accountLabels, departmentId } from "@/lib/portal/config";
 import { displayValue, formatReceiptDate, inputText, integer, optionalId, type ReviewRead } from "@/lib/portal/supply-model";
-import { profiles } from "@/lib/portal/supply-profiles";
+import { loadSupplyProfile, profiles } from "@/lib/portal/supply-profiles";
 import { createAdminClient } from "@/lib/supabase/admin";
 
 export const metadata = { title: "Supply submissions" };
@@ -29,7 +29,7 @@ export default async function SupplyReviewPage({ searchParams }: { searchParams:
   const db = createAdminClient();
   const result = await db?.rpc("supplier_work_review_list", { p_staff: staff.id, p_item: id, p_version: version, p_page: page });
   const work: ReviewRead | null = result?.error ? null : result?.data ?? null;
-  const profile = work?.selected ? profiles[work.selected.supplier_role] : null;
+  const profile = work?.selected ? (await loadSupplyProfile(work.selected.supplier_role)) ?? profiles[work.selected.supplier_role] : null;
   const count = qualification ? work?.supplierApplications.length : work?.submissions.length;
   const nav = path + "?view=" + (qualification ? "qualification" : "submissions");
   const notice = notices[inputText(params.result)];
