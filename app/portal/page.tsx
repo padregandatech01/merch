@@ -17,7 +17,7 @@ export default async function DepartmentPortal({searchParams}:{searchParams:Prom
    submitted={p.notice==="submitted"} failed={!!p.error}/>;
  }
  const params=await searchParams;
- if(params.view==="bag") redirect("/portal/bag?"+new URLSearchParams({q:params.q ?? "",page:params.page ?? "1"}));
+ if(params.view==="bag") redirect("/portal/bag");
  if(kind!=="buyer") redirect("/login?error=unauthorized");
  return <Suspense fallback={<StorefrontLoading buyer/>}><BuyerShop identity={identity} params={params}/></Suspense>;
 }
