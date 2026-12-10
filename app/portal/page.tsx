@@ -1,3 +1,5 @@
+import {Suspense} from "react";
+import StorefrontLoading from "@/app/shop/storefront-loading";
 import { redirect } from "next/navigation";
 import SupplierPanel from "@/app/components/supplier-panel";
 import Storefront from "@/app/shop/storefront";
@@ -17,7 +19,10 @@ export default async function DepartmentPortal({searchParams}:{searchParams:Prom
  const params=await searchParams;
  if(params.view==="bag") redirect("/portal/bag?"+new URLSearchParams({q:params.q ?? "",page:params.page ?? "1"}));
  if(kind!=="buyer") redirect("/login?error=unauthorized");
- const filters=parseFilters(params);
- const [catalog,cart]=await Promise.all([loadStorefront(filters,user.id),identity.db.rpc("merch_buyer_cart")]);
- return <Storefront filters={filters} catalog={catalog} buyer={{name:account.display_name,cart:cart.error?null:cart.data}}/>;
+ return <Suspense fallback={<StorefrontLoading buyer/>}><BuyerShop identity={identity} params={params}/></Suspense>;
+}
+
+async function BuyerShop({identity,params}:{identity:Awaited<ReturnType<typeof requirePortal>>;params:Record<string,unknown>}){
+ const filters=parseFilters(params);const [catalog,cart]=await Promise.all([loadStorefront(filters,identity.user.id),identity.db.rpc("merch_buyer_cart")]);
+ return <Storefront filters={filters} catalog={catalog} buyer={{name:identity.account.display_name,cart:cart.error?null:cart.data}}/>;
 }
