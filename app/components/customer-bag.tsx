@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import {displayProductName} from "@/lib/portal/product-display";
 import { changeCart } from "@/app/actions/cart";
 import { useState, useTransition, useSyncExternalStore } from "react";
 
@@ -51,8 +52,8 @@ export default function CustomerBag({ user, items, cart, bagView }: {
     {!bagView && items.length ? <ul className="sr-list retail-products">{items.map(item => {
       const quantity = saved.find(line => line.id === item.id)?.quantity ?? 0;
       return <li className="sr-list-item" key={item.id}>
-        <div><strong>{item.title}</strong><small>{item.label} · {peso.format((item.price ?? 0) / 100)}</small></div>
-        <button disabled={!cart || pending || quantity >= (item.available ?? 0)} onClick={() => change(item, quantity + 1)}>Add to bag<span className="sr-only"> {item.title}</span></button>
+        <div><strong>{displayProductName(item.title)}</strong><small>{item.label} · {peso.format((item.price ?? 0) / 100)}</small></div>
+        <button disabled={!cart || pending || quantity >= (item.available ?? 0)} onClick={() => change(item, quantity + 1)}>Add to bag<span className="sr-only"> {displayProductName(item.title)}</span></button>
       </li>;
     })}</ul> : null}
     {!bagView && message && <p role="status">{message}</p>}
@@ -60,14 +61,14 @@ export default function CustomerBag({ user, items, cart, bagView }: {
 
       <p role="status">{message || (cart ? "Saved to your buyer account." : "Your bag is unavailable.")}</p>
       {saved.length ? <ul className="sr-list">{saved.map(line => <li className="sr-list-item" key={line.id}>
-        <div><strong>{line.title}</strong><small>{line.quantity} × {peso.format(line.price / 100)}</small></div>
-        <div className="bag-line-actions"><button disabled={pending || line.quantity===1} aria-label={"Decrease quantity of "+line.title} onClick={() => change({ ...line,label:"" },line.quantity-1)}>−</button>
-        <button disabled={pending} aria-label={"Increase quantity of "+line.title} onClick={() => change({ ...line,label:"" },line.quantity+1)}>+</button>
-        <button disabled={pending} onClick={() => change({ ...line, label: "" }, 0)}>Remove<span className="sr-only"> {line.title}</span></button></div>
+        <div><strong>{displayProductName(line.title)}</strong><small>{line.quantity} × {peso.format(line.price / 100)}</small></div>
+        <div className="bag-line-actions"><button disabled={pending || line.quantity===1} aria-label={"Decrease quantity of "+displayProductName(line.title)} onClick={() => change({ ...line,label:"" },line.quantity-1)}>−</button>
+        <button disabled={pending} aria-label={"Increase quantity of "+displayProductName(line.title)} onClick={() => change({ ...line,label:"" },line.quantity+1)}>+</button>
+        <button disabled={pending} onClick={() => change({ ...line, label: "" }, 0)}>Remove<span className="sr-only"> {displayProductName(line.title)}</span></button></div>
       </li>)}</ul> : cart ? <p>Your bag is empty. <Link href="/portal" className="sr-link">Browse the shop</Link></p> : null}
       {saved.length > 0 && <p><strong>Item subtotal</strong> {subtotalLabel}</p>}
       {previous.length ? <details><summary>Previously saved in this browser</summary><ul>{previous.map(line =>
-        <li key={line.id}>{line.quantity} × {line.title}</li>)}</ul><p>Open the shop to add available items at today’s price.</p></details> : null}
+        <li key={line.id}>{line.quantity} × {displayProductName(line.title)}</li>)}</ul><p>Open the shop to add available items at today’s price.</p></details> : null}
     </div>}
   </>;
 }

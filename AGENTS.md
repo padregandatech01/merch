@@ -4,3 +4,5 @@
 - For supplier application decisions, only an exact pending submission can be reviewed. Preserve the submission revision check and the read-only record for saved decisions.
 
 - For every UI, workflow or business process revision, follow the [Loxada-wide What–Why Puksaan element-existence audit](https://github.com/hilocarloarmenion03/admin/blob/main/loxada/what-why-puksaan.md). Every individual element must justify its existence, audience, action, placement and process relevance; remove, combine, simplify, relocate or conditionally display anything unnecessary. Keep role-accurate responsive skeletons and verify real behavior, not just build success.
+
+- Merchandise: do not add classroom/demo branding, concept-only panels or repetitive fixture labels to normal workflows. Keep existing simulated inventory separate from real stock and payment processing. Use concise, truthful simulation disclosures at catalog, checkout, order and administrative boundaries; preserve original identifiers and evidence in operational records.

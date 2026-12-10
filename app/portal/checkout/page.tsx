@@ -11,5 +11,5 @@ export default async function CheckoutPage({searchParams}:{searchParams:Promise<
  return <main className="sr-shell sp-panel" data-dept="merch"><Link className="sr-link" href="/portal/bag">Back to bag</Link>
   <header className="sr-top"><h1>Checkout</h1></header><section className="sr-card">
   {issue==="review" && <p role="alert">Your review expired or the stock or price changed. Review your bag and request a new total.</p>}
-  {error || !data || mode.error ? <p>Your bag could not be loaded.</p> : !data.lines?.length ? <p>Your bag is empty.</p> : mode.data==="school-demo" ? <Checkout revision={data.revision} mode="school-demo"/> : mode.data==="online"&&payMongoCheckoutReady()?<Checkout revision={data.revision} mode="online"/>:<p>Checkout is unavailable for this bag. Do not mix simulated and real inventory.</p>}</section></main>;
+  {error || !data || mode.error ? <p>Your bag could not be loaded.</p> : !data.lines?.length ? <p>Your bag is empty.</p> : mode.data==="school-demo" ? <Checkout revision={data.revision} mode="school-demo"/> : mode.data==="online"&&payMongoCheckoutReady()?<Checkout revision={data.revision} mode="online"/>:<p>Checkout is unavailable for these items.</p>}</section></main>;
 }

@@ -6,6 +6,8 @@ import { createClient } from "@/lib/supabase/server";
 import SubmitButton from "@/app/components/feedback/submit-button";
 import { decideProduct, approvePhoto, approveSupplierPhoto } from "./actions";
 
+import {displayProductName} from "@/lib/portal/product-display";
+
 type Product = {id:string;sku:string;warehouse:string;title:string;category:string;price_centavos:number;revision:number;available:number;state:string};
 const money = new Intl.NumberFormat("en-PH",{style:"currency",currency:"PHP"});
 const names:Record<string,string>={ready:"Ready to publish",scheduled:"Terms start later",expired:"Terms expired",live:"Live",paused:"Paused",withdrawn:"Withdrawn",superseded:"Replaced"};
@@ -32,7 +34,7 @@ export default async function Products({searchParams}:{searchParams:Promise<{q?:
       const publish=["ready","paused"].includes(product.state)&&product.available>0;
       const stop=["live","paused"].includes(product.state);
       return <li key={product.id} className="sr-card">
-        <h2>{product.title}</h2>
+        <h2>{displayProductName(product.title)}</h2>
         <p>{product.sku} · {product.category} · {names[product.state]??"Unavailable"}</p>
         <p>{money.format(product.price_centavos/100)} · {product.available} available at {product.warehouse}</p>
         {(publish||stop)&&<details><summary>Record decision</summary><form className="sp-form" action={decideProduct}>

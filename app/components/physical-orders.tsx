@@ -1,4 +1,5 @@
 import Link from "next/link";
+import {displayProductName,isSimulatedSku} from "@/lib/portal/product-display";
 import {requireAdmin,requirePortal} from "@/lib/auth/authorization";
 import {createClient} from "@/lib/supabase/server";
 import {redirect,notFound} from "next/navigation";
@@ -22,6 +23,7 @@ export default async function PhysicalOrders({admin,query}:{admin:boolean;query:
  const page=query.page && /^[1-9]\d{0,4}$/.test(query.page)?Number(query.page):1;
  const {data,error}=await db.rpc("merch_order_records",{p_admin:admin,p_order:id,p_page:id?1:page});
  const orders:Order[]=data??[];const order=orders[0];
+ const simulated=(o:Order)=>Boolean(o.lines?.length&&o.lines.every(l=>isSimulatedSku(l.sku)));
  if(id && !error && !order) notFound();
  const paymentCases=id && order ? await db.rpc("merch_order_payment_cases",{p_order:id,p_admin:admin}) : null;
  const cases: {outcome:string;at:string;amount:number;currency:string;refunded:number}[]=paymentCases?.data ?? [];
@@ -29,23 +31,23 @@ export default async function PhysicalOrders({admin,query}:{admin:boolean;query:
   {id?<Link className="sr-link" href={path}>Back to orders</Link>:!admin && <nav className="sp-nav" aria-label="Buyer navigation"><Link href="/portal">Shop</Link><Link href="/portal/bag">Bag</Link><Link href={path} aria-current="page">Orders</Link></nav>}
   <header className="store-heading"><h1>{id?"Order details":"Orders"}</h1></header>
   {error ? <p role="alert">Orders could not be loaded.</p> : !id ? <section className="sr-card">
-   {orders.length===0 ? <p>{page===1?"No orders yet.":"No more orders."}</p>:<ul className="sr-list">{orders.slice(0,24).map(o=><li key={o.id} className="sr-list-item"><Link href={path+"?id="+o.id}>Order {o.id.slice(0,8)} · {time(o.created)}</Link><span>{labels[o.state]} · {peso(o.amount)}</span></li>)}</ul>}
+   {orders.length===0 ? <p>{page===1?"No orders yet.":"No more orders."}</p>:<ul className="sr-list">{orders.slice(0,24).map(o=><li key={o.id} className="sr-list-item"><Link href={path+"?id="+o.id}>Order {o.id.slice(0,8)} · {time(o.created)}</Link><span>{labels[o.state]} · {peso(o.amount)}{simulated(o)?" · Simulated":""}</span></li>)}</ul>}
    <nav className="sr-pages" aria-label="Order pages">{page>1&&<Link href={path+"?page="+(page-1)}>Previous</Link>}{orders.length>24 && <Link href={path+"?page="+(page+1)}>Next</Link>}</nav>
   </section> : <>
    {query.issue && <p role="alert">{query.issue==="payment"?"Payment could not be opened. Check the order before trying again.":"The change could not be saved. Check the quantity and current order state."}</p>}
    {query.notice && <p role="status">Order updated.</p>}
-   <section className="sr-card"><h2>{labels[order.state]}</h2><p>Order {order.id}</p><p>Total {peso(order.amount)} · Includes delivery of {peso(order.fee)}</p>
-    {order.paid && <p>Payment receipt · {peso(order.amount)} received {time(order.paid)}</p>}
+   <section className="sr-card"><h2>{labels[order.state]}</h2>{simulated(order)&&<p>Simulated order — no real funds or delivery.</p>}<p>Order {order.id}</p><p>Total {peso(order.amount)} · Includes delivery of {peso(order.fee)}</p>
+    {order.paid && <p>{simulated(order)?"Recorded simulated payment":"Payment receipt"} · {peso(order.amount)} · {time(order.paid)}</p>}
     {order.state==="awaiting_payment" && <p>Stock held until {time(order.expires)}.</p>}
-    {!admin && order.state==="awaiting_payment" && payMongoCheckoutReady() && <form action={continuePayment}><input type="hidden" name="order" value={order.id}/><SubmitButton pendingLabel="Opening payment…">Continue payment</SubmitButton></form>}
-    {order.address && <p>Deliver to {order.address.recipient}<br/>{order.address.street}, {order.address.municipality} {order.address.postal}</p>}
+    {!admin && !simulated(order) && order.state==="awaiting_payment" && payMongoCheckoutReady() && <form action={continuePayment}><input type="hidden" name="order" value={order.id}/><SubmitButton pendingLabel="Opening payment…">Continue payment</SubmitButton></form>}
+    {order.address && (!simulated(order)||admin) && <p>Deliver to {order.address.recipient}<br/>{order.address.street}, {order.address.municipality} {order.address.postal}</p>}
    </section>
    {paymentCases?.error && <p role="alert">Payment case details could not be loaded.</p>}
    {cases.length>0 && <section className="sr-card"><h2>Payment cases</h2>{cases.map((c,i)=><p key={i}>{c.refunded>=c.amount?"Refund confirmed":c.outcome==="needs_reconciliation"?"Payment needs reconciliation":"Refund due"} · {c.currency==="PHP"?peso(c.amount):c.currency+" payment"} · {time(c.at)}</p>)}</section>}
    {order.lines?.map(l=>{
      const sum=(kind:string)=>l.events.filter(e=>e.kind===kind).reduce((n,e)=>n+e.units,0);
      const owed=Math.max(0,l.quantity-sum("delivery")-sum("cancel_unshipped"));
-     return <section className="sr-card" key={l.id}><h2>{l.title}</h2><p>{l.quantity} × {peso(l.price)} · {l.sku}</p>
+     return <section className="sr-card" key={l.id}><h2>{displayProductName(l.title)}</h2><p>{l.quantity} × {peso(l.price)}{admin?" · "+l.sku:""}</p>
       {order.state==="paid" && <p>{owed} awaiting delivery · {sum("delivery")} delivered</p>}
       <ul>{l.events.map((e,i)=><li key={i}>{labels[e.kind]} · {e.units} · {time(e.at)}{e.tracking && " · "+order.carrier+" tracking "+e.tracking}</li>)}</ul>
       {l.requests.map((r,i)=><p key={i}>{r.kind.replaceAll("_"," ")} request · {r.qty} · {r.status}</p>)}

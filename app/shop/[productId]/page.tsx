@@ -26,12 +26,11 @@ export default async function ProductDetails({params,searchParams}:{params:Promi
   <div className="mx-auto max-w-6xl px-4 py-6 sm:px-8">
    <Link href={back} className="mb-6 inline-flex min-h-11 items-center gap-2 font-semibold text-[#205852] hover:underline"><ArrowLeft size={18}/>Back to shop</Link>
    <div className="grid items-start gap-6 md:grid-cols-2">
-    <div className="min-w-0 space-y-3"><ProductVisual id={p.id} title={fullTitle} category={p.category} kind={media[0]?.kind} position={media[0]?.position} className="aspect-square rounded-xl border border-[#c8cec5]"/>{media.length>1&&<div className="grid grid-cols-3 gap-2">{media.slice(1).map(m=><a key={m.position} href={"/shop/"+p.id+"/media/"+m.position} target="_blank" rel="noreferrer" aria-label={m.alt}><ProductVisual id={p.id} title={m.alt} category={p.category} kind={m.kind} position={m.position} className="aspect-square rounded-lg border"/></a>)}</div>}{media[0]?.kind==="demo_illustration"&&<p className="text-xs text-[#465c5e]">Original illustrative classroom mockup; not a photo of physical stock.</p>}</div>
+    <div className="min-w-0 space-y-3"><ProductVisual id={p.id} title={fullTitle} category={p.category} kind={media[0]?.kind} position={media[0]?.position} className="aspect-square rounded-xl border border-[#c8cec5]"/>{media.length>1&&<div className="grid grid-cols-3 gap-2">{media.slice(1).map(m=><a key={m.position} href={"/shop/"+p.id+"/media/"+m.position} target="_blank" rel="noreferrer" aria-label={m.alt}><ProductVisual id={p.id} title={m.alt} category={p.category} kind={m.kind} position={m.position} className="aspect-square rounded-lg border"/></a>)}</div>}{media[0]?.kind==="demo_illustration"&&<p className="text-xs text-[#465c5e]">Illustrative image.</p>}</div>
     <section className="min-w-0 rounded-xl border border-[#c8cec5] bg-[#fffef8] p-5 sm:p-7">
      <p className="text-sm text-[#465c5e]">{p.category}</p><h1 className="mt-2 break-words text-2xl font-bold tracking-tight sm:text-3xl">{title}</h1>
-     {p.demo&&<p className="mt-2 text-sm font-semibold text-[#465c5e]">School demonstration item</p>}
      <p className="mt-4 text-2xl font-bold">{typeof p.price==="number"?new Intl.NumberFormat("en-PH",{style:"currency",currency:"PHP"}).format(p.price/100):"Price unavailable"}</p>
-     <p className="mt-2 text-sm">{p.demo?"Demo buyer eligibility required.":"Available at time of viewing."}</p>
+     {p.demo&&<p className="mt-2 text-sm text-[#465c5e]">Simulated inventory; no real purchase or delivery.</p>}
      {p.description&&<p className="mt-5 whitespace-pre-wrap break-words">{p.description}</p>}
      <h2 className="mt-6 border-t border-[#c8cec5] pt-4 text-lg font-semibold">Product specifications</h2>
      <dl className="mt-3 divide-y divide-[#c8cec5]">
