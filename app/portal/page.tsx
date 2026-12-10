@@ -7,7 +7,7 @@ import {parseFilters,loadStorefront} from "@/lib/portal/storefront-query";
 import {requirePortal} from "@/lib/auth/authorization";
 import {isSupplier} from "@/lib/portal/config";
 
-export default async function DepartmentPortal({searchParams}:{searchParams:Promise<{error?:string;notice?:string;q?:string;page?:string;view?:string;category?:string;sort?:string;franchise?:string;min?:string;max?:string;specKey?:string;specValue?:string}>}){
+export default async function DepartmentPortal({searchParams}:{searchParams:Promise<{error?:string;notice?:string;q?:string;page?:string;view?:string;category?:string;sort?:string;min?:string;max?:string;specKey?:string;specValue?:string}>}){
  const identity=await requirePortal();
  const {user,account}=identity;
  const kind=account.account_type;
