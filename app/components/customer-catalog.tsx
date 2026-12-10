@@ -20,10 +20,8 @@ export default async function CustomerCatalog({ id, displayName, query, page, ba
   const current = Math.max(1, Math.min(100000, requested));
   const client = createAdminClient();
   const buyer = await createClient();
-  const [cart,response,previews] = await Promise.all([buyer.rpc("merch_buyer_cart"),
-    bagView ? null : client?.rpc("department_customer_catalog", { p_actor: id, p_query: search, p_page: current }),
-    bagView || current !== 1 ? null : buyer.rpc("school_customer_samples",{p_query:search})]);
-  const samples: {id:string;title:string;summary:string;content:{category?:string;source_title?:string;variant?:string;specifications?:Record<string,string>}}[] = !previews?.error && Array.isArray(previews?.data) ? previews.data : [];
+  const [cart,response] = await Promise.all([buyer.rpc("merch_buyer_cart"),
+    bagView ? null : client?.rpc("department_customer_catalog", { p_actor: id, p_query: search, p_page: current })]);
   const data: Result | null = response?.error || !Array.isArray(response?.data?.items) ? null : response.data;
   const items = data?.items.slice(0,24) ?? [];
   const canAdvance = (data?.items.length ?? 0) > 24;
@@ -60,11 +58,5 @@ export default async function CustomerCatalog({ id, displayName, query, page, ba
         {canAdvance ? <Link href={pageHref(current + 1)}>Next</Link> : null}
       </nav> : null}
     </section>
-    {!bagView && samples.length>0 && <section className="mt-6 rounded-xl border border-[#c8cec5] bg-[#fffef8] p-4 sm:p-6" aria-label="Classroom merchandise concepts">
-      <h2 className="text-xl font-semibold">Merchandise concepts</h2><p className="mt-2 text-sm text-[#465c5e]">Classroom supplier proposals for review. These are not stocked products and cannot be purchased.</p>
-      <ul className="mt-4 grid grid-cols-[repeat(auto-fill,minmax(min(100%,235px),1fr))] gap-4">
-        {samples.map(sample=><li key={sample.id} className="min-w-0 rounded-lg border border-[#c8cec5] bg-white p-4"><p className="text-xs font-semibold text-[#465c5e]">{sample.content?.source_title??"Classroom concept"}</p><h3 className="mt-2 break-words font-semibold">{sample.title}</h3><p className="mt-2 text-sm text-[#465c5e]">{sample.summary}</p>{sample.content?.variant&&<p className="mt-2 text-sm">{sample.content.variant}</p>}{sample.content?.specifications&&<details className="mt-3"><summary className="cursor-pointer font-semibold text-[#205852]">Specifications</summary><dl className="mt-2 space-y-2 text-sm">{Object.entries(sample.content.specifications).map(([k,v])=><div key={k}><dt className="capitalize text-[#465c5e]">{k.replace(/_/g," ")}</dt><dd className="break-words font-medium">{String(v)}</dd></div>)}</dl></details>}<p className="mt-4 border-t border-[#c8cec5] pt-3 text-xs font-semibold text-[#465c5e]">Concept only · Not for sale</p></li>)}
-      </ul>
-    </section>}
   </main>;
 }
