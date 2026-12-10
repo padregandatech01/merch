@@ -2,6 +2,7 @@
 
 import { redirect } from "next/navigation";
 import { requireAdmin, requireSupplierPortal } from "@/lib/auth/authorization";
+import {readPhoto,mediaStorage} from "@/lib/portal/merch-media";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { loadSupplyProfile, profiles } from "@/lib/portal/supply-profiles";
 import { inputText, integer, optionalId, parseFields, type SupplyFormState } from "@/lib/portal/supply-model";
@@ -37,11 +38,20 @@ export async function saveSupplyWork(state: SupplyFormState, form: FormData): Pr
   if (!parsed.values) return failure(parsed.error);
   const db = createAdminClient();
   if (!db) return failure("Supplier work is temporarily unavailable.");
+  let uploaded:string|null=null;
+  const file=form.get("product_photo");
+  if(account.account_type==="wholesaler"&&file instanceof File&&file.size>0){
+    const photo=await readPhoto(file);if(!photo)return failure("Upload a valid JPG, PNG or WebP under 4 MB.");
+    const storage=await mediaStorage();if(!storage)return failure("Photo storage is temporarily unavailable.");
+    uploaded="supplier/"+user.id+"/"+target+"/"+crypto.randomUUID()+"."+photo.ext;
+    const put=await storage.upload(uploaded,photo.bytes,{contentType:photo.type,upsert:false});if(put.error)return failure("The image could not be uploaded.");
+    parsed.values.image_evidence=uploaded;
+  }
   const { data, error } = await db.rpc("supplier_work_save", {
     p_actor: user.id, p_item: target, p_expected: expected, p_intent: intent, p_title: title,
     p_fields: parsed.values, p_invitation: invitation,
   });
-  if (error || data !== "saved") return failure(failures[data] ?? "The record could not be saved. Try again.");
+  if (error || data !== "saved") {if(uploaded){const storage=await mediaStorage();await storage?.remove([uploaded]);}return failure(failures[data] ?? "The record could not be saved. Try again.");}
   redirect(`/portal/supply?item=${target}&notice=${intent}`);
 }
 
