@@ -43,3 +43,18 @@ export async function approvePhoto(form:FormData) {
  if(saved.error){await service.storage.from(bucket).remove([path]);redirect("/admin/products?result=photo-failed");}
  revalidatePath("/shop");revalidatePath("/portal");redirect("/admin/products?result=photo-saved");
 }
+
+export async function approveSupplierPhoto(form:FormData){
+ await requireAdmin();
+ const terms=String(form.get("terms")??"");const alt=String(form.get("alt")??"").trim();const evidence=String(form.get("evidence")??"").trim();
+ if(!isUuid(terms)||!alt||alt.length>240||!evidence||evidence.length>300)redirect("/admin/products?result=photo-invalid");
+ const db=await createClient();const source=await db.rpc("merch_supplier_photo_source",{p_terms:terms});
+ if(source.error||typeof source.data!=="string")redirect("/admin/products?result=photo-failed");
+ const {mediaStorage}=await import("@/lib/portal/merch-media");const storage=await mediaStorage();if(!storage)redirect("/admin/products?result=photo-failed");
+ const ext=source.data.split(".").pop();if(!ext||!["jpg","png","webp"].includes(ext))redirect("/admin/products?result=photo-invalid");
+ const path=terms+"/"+crypto.randomUUID()+"."+ext;const copied=await storage.copy(source.data,path);
+ if(copied.error)redirect("/admin/products?result=photo-failed");
+ const saved=await db.rpc("merch_approve_product_photo",{p_terms:terms,p_path:path,p_alt:alt,p_position:1,p_evidence:evidence});
+ if(saved.error){await storage.remove([path]);redirect("/admin/products?result=photo-failed");}
+ revalidatePath("/shop");revalidatePath("/portal");redirect("/admin/products?result=photo-saved");
+}
